@@ -94,7 +94,7 @@ Für Stereoklang und später Sprachsteuerung (SPEC §9.8, noch nicht freigegeben
 | Mikrofon-Platine reSpeaker XVF3800 (USB) | Ø 100 mm, unter der Oberseite rechts, Mikrofone unter vier Lochgruppen; zugleich die Soundkarte |
 | Analoger Stereo-Verstärker (PAM8403-Modul mit Klinke, Schraubklemmen, USB-Strom) | Platz bis 45 × 26 × 22 mm vorn rechts auf dem Boden |
 | 4 Arcade-Taster 24 mm | in einer Reihe hinten auf der Oberseite |
-| USB-C-Einbaubuchse rund, Gewinde M22 | Loch 22 mm; bei Bedarf mit dem Stufenbohrer aufbohren |
+| USB-C-Einbaubuchse rund, Gewinde M20 (gemessen: Ring Ø 28 × 2 mm, Gewinde 12 mm lang, Mutter Ø 30 × 8 mm, 33 mm lang) | Loch 20 mm; bei Bedarf mit dem Stufenbohrer aufbohren |
 | Abgewinkeltes USB-C-Kabel und abgewinkeltes Klinkenkabel | Die Buchsen der Mikrofon-Platine zeigen nach hinten zu den Tastern; gerade Stecker passen nicht |
 
 - **Klang:** Hinter jedem Lautsprecher sitzt eine geschlossene Kammer (Zylinder und Kegel, etwa 0,2 l), locker mit Füllwatte gefüllt. Sie drückt die Laschen des Lautsprechers an die Front und wird mit 4 Schrauben M2,5 × 8 an Domen auf der Front festgeschraubt. Das Kabel läuft durch ein Loch unten in der Kammer, das mit Heißkleber oder Knete abgedichtet wird.
