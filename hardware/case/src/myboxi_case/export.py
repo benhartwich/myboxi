@@ -227,7 +227,7 @@ def _threemf_plate(
         '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
         'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
     )
-    return _zip(
+    return zip_bytes(
         [
             ("[Content_Types].xml", content_types),
             ("_rels/.rels", rels),
@@ -239,7 +239,7 @@ def _threemf_plate(
     )  # fmt: skip
 
 
-def _zip(entries: Iterable[tuple[str, str | bytes]]) -> bytes:
+def zip_bytes(entries: Iterable[tuple[str, str | bytes]]) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for name, data in entries:
@@ -581,4 +581,4 @@ def bundle_zip(model: CaseModel, url: str | None = None) -> bytes:
     entries.append(("konfiguration.json", json.dumps(config, indent=2, ensure_ascii=False) + "\n"))
     files = [name for name, _ in entries]
     entries.insert(0, ("LIESMICH.txt", _readme(model, files, url)))
-    return _zip(entries)
+    return zip_bytes(entries)
