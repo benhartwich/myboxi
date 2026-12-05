@@ -56,6 +56,10 @@ class CaseModel:
 
 def build(cfg: CaseConfig) -> CaseModel:
     """Raises layout.LayoutError for combinations that do not fit."""
+    if cfg.form == "kuschel":
+        from myboxi_case import kuschel  # imports this module
+
+        return kuschel.build_model(cfg)
     layout = layout_for(cfg)
     g = parts.Geometry(cfg, layout)
     multi = cfg.colors == "multi"

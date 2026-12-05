@@ -22,7 +22,7 @@ from myboxi_case import GENERATOR_VERSION, text
 
 MAX_NAME = 14
 
-Form = Literal["radio", "cube", "bear", "cat", "bunny", "unicorn", "frog", "stereo"]
+Form = Literal["radio", "cube", "bear", "cat", "bunny", "unicorn", "frog", "stereo", "kuschel"]
 Board = Literal["zero2w", "pi4"]
 Power = Literal["usbc", "powerbank"]
 Grille = Literal["dots", "stars", "hearts", "lines"]
@@ -56,6 +56,7 @@ ColorKey = Literal[
 SUGGESTED: dict[str, tuple[str, str, str, str]] = {
     "radio": ("sand", "moos", "creme", "creme"),
     "stereo": ("sand", "moos", "creme", "creme"),
+    "kuschel": ("sand", "creme", "moos", "creme"),  # sand body, cream keys, moss name and rim
     "cube": ("sand", "rot", "weiss", "creme"),  # a wooden frame with red fields
     "bear": ("braun", "sand", "anthrazit", "creme"),
     "unicorn": ("weiss", "flieder", "sonne", "rosa"),
@@ -64,6 +65,8 @@ SUGGESTED: dict[str, tuple[str, str, str, str]] = {
     "frog": ("moos", "salbei", "anthrazit", "sonne"),
 }
 STEREO_PARTS: dict[str, object] = {"board": "pi4", "power": "usbc", "speaker": 50, "button": 24}
+KUSCHEL_PARTS: dict[str, object] = {"board": "pi4", "power": "usbc", "speaker": 50, "button": 16}
+FIXED_PARTS: dict[str, dict[str, object]] = {"stereo": STEREO_PARTS, "kuschel": KUSCHEL_PARTS}
 
 ROLES = ("body", "front", "accent", "muzzle")
 Role = Literal["body", "front", "accent", "muzzle"]
@@ -106,13 +109,15 @@ class CaseConfig(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _stereo_parts(cls, data: object) -> object:
-        """The stereo radio is built around fixed parts: Pi 4, two Visaton FRS 5 X (5 cm),
-        24 mm buttons, USB-C. Other choices for them would not change it, so they are set."""
+    def _fixed_parts(cls, data: object) -> object:
+        """The stereo radio and the Kuschelwürfel are built around fixed parts (Pi 4, two
+        Visaton FRS 5 X, USB-C; 24 or 16 mm buttons). Other choices for them would not change
+        them, so they are set."""
         if not isinstance(data, dict):
             return data
         fields = cast("dict[str, object]", data)
-        return {**fields, **STEREO_PARTS} if fields.get("form") == "stereo" else fields
+        fixed = FIXED_PARTS.get(str(fields.get("form")))
+        return {**fields, **fixed} if fixed else fields
 
     @field_validator("tolerance")
     @classmethod

@@ -22,7 +22,6 @@ from myboxi_case.components import (
     FRS5X_FRAME_R,
     FRS5X_LUG,
     FRS5X_T,
-    MIC_GAP,
     MIC_HOLES,
     MIC_PCB,
     MIC_R,
@@ -156,7 +155,7 @@ def body(g: Geometry) -> Shape:
     ]
     pilot = g.pilot(PILOT_M3)
     columns = [cylinder_z(COLUMN_R, x, y, BASE, top + 0.01) for x, y in g.columns]
-    features = union([*rails, *columns, _pn532_frame(g, tol), *_mic_frame(g)]) ^ outer
+    features = union([*rails, *columns, pn532_frame(g, tol), *mic_frame(g)]) ^ outer
     shell = union([shell, features])
     shell -= union([cylinder_z(pilot, x, y, BASE - 1.0, BASE + 14.0) for x, y in g.columns])
 
@@ -197,7 +196,7 @@ def body(g: Geometry) -> Shape:
             [rounded_rect(vx + 6 * i, 20.0, vx + 3 + 6 * i, 40.0, 1.5) for i in range(5)]
         )
         holes.append(xz_slab(vents, lay.depth - WALL - 1.0, lay.depth + 1.0))
-    holes += _mic_holes(g)
+    holes += mic_holes(g)
     shell -= union(holes)
 
     # Engravings on the top face (on the print bed): figure spot and button symbols.
@@ -223,10 +222,10 @@ def _mic_points(lay: Layout) -> list[tuple[float, float]]:
     return [(mx + dx, my + dy) for dx, dy in MIC_HOLES]
 
 
-def _mic_holes(g: Geometry) -> list[Manifold]:
+def mic_holes(g: Geometry) -> list[Manifold]:
     """Sound holes over each microphone: a small cluster, so a few millimetres of offset on the
     real board do not matter."""
-    top = g.lay.height - TOP
+    top = g.lay.height - g.lay.top_t
     holes: list[Manifold] = []
     for x, y in _mic_points(g.lay):
         spots = [(x, y)] + [
@@ -235,9 +234,6 @@ def _mic_holes(g: Geometry) -> list[Manifold]:
         ]
         holes += [cylinder_z(0.8, px, py, top - 1.0, g.lay.height + 1.0) for px, py in spots]
     return holes
-
-
-MIC_POSTS = (30.0, 150.0, 270.0)  # degrees; clear of the microphones (45° + n·90°) and ports
 
 
 def _radial_hull(
@@ -256,18 +252,18 @@ def _radial_hull(
     return Manifold.batch_hull(rods)
 
 
-def _mic_frame(g: Geometry) -> list[Manifold]:
+def mic_frame(g: Geometry) -> list[Manifold]:
     """Three posts with snap lips that hold the microphone board under the top, and spacer pads
-    that keep it MIC_GAP below the top plate. Lips as in _pn532_frame: 45° wedges."""
+    that keep it layout.mic_gap below the top plate. Lips as in pn532_frame: 45° wedges."""
     lay, tol = g.lay, g.tol
     if lay.mic is None:
         return []
     mx, my = lay.mic
-    top = lay.height - TOP
-    board_bottom = top - MIC_GAP - MIC_PCB - tol
+    top = lay.height - lay.top_t
+    board_bottom = top - lay.mic_gap - MIC_PCB - tol
     t, half, lip = 2.0, 4.0, 1.2
     out: list[Manifold] = []
-    for a in MIC_POSTS:
+    for a in lay.mic_posts:
         u = (math.cos(math.radians(a)), math.sin(math.radians(a)))
         r0 = MIC_R + tol
         post = _radial_hull(
@@ -280,7 +276,7 @@ def _mic_frame(g: Geometry) -> list[Manifold]:
             mx, my, u, [(r0, r0)], (-half, half), board_bottom - lip, board_bottom - lip + 0.01
         )
         pad = _radial_hull(
-            mx, my, u, [(r0 - 4.0, r0 - 1.0)], (-2.0, 2.0), top - MIC_GAP, top + 0.01
+            mx, my, u, [(r0 - 4.0, r0 - 1.0)], (-2.0, 2.0), top - lay.mic_gap, top + 0.01
         )
         out += [post, Manifold.batch_hull([flat, edge]), pad]
     return out
@@ -329,7 +325,7 @@ def _fields(g: Geometry, marks_top: CrossSection) -> Manifold:
     return union(fields)
 
 
-def _pn532_frame(g: Geometry, tol: float) -> Manifold:
+def pn532_frame(g: Geometry, tol: float) -> Manifold:
     """Corner posts that hold the NFC board right under the top plate, with small snap lips.
 
     The lips are 45° wedges: the board slides over them and they print upside down.
@@ -337,7 +333,7 @@ def _pn532_frame(g: Geometry, tol: float) -> Manifold:
     lay = g.lay
     fx, fy = lay.figure
     w, d = PN532
-    top = lay.height - TOP
+    top = lay.height - lay.top_t
     x0, x1 = fx - w / 2 - tol, fx + w / 2 + tol
     y0, y1 = fy - d / 2 - tol, fy + d / 2 + tol
     board_bottom = top - 1.6 - tol
@@ -391,11 +387,11 @@ def front(g: Geometry) -> Shape:
     # The grille as a large disc like on a radio speaker: through holes in front of the speaker,
     # the same pattern as shallow dimples beyond it (the speaker seat is behind).
     disc_r = _disc_radius(g) if snout is None else None
-    dimples = CrossSection()
+    dimpled = CrossSection()
     if disc_r is not None:
-        dimples = _dimples(patterns.grille(cfg.grille, disc_r - 2.0), openings)
-        if not dimples.is_empty():
-            panel -= xz_slab(dimples.translate((sx, sz)), WALL - 0.01, WALL + DIMPLE)
+        dimpled = dimples(patterns.grille(cfg.grille, disc_r - 2.0), openings)
+        if not dimpled.is_empty():
+            panel -= xz_slab(dimpled.translate((sx, sz)), WALL - 0.01, WALL + DIMPLE)
 
     # Speaker seat on the back: centring ring and three bosses for the clamp ring.
     back = g.panel_back
@@ -415,7 +411,7 @@ def front(g: Geometry) -> Shape:
         _, by0, _, by1 = bounds(label)
         marks.append(label.translate(((nx0 + nx1) / 2, (nz0 + nz1) / 2 - (by0 + by1) / 2)))
     if disc_r is not None:
-        disc = circle(disc_r) - dimples - openings
+        disc = circle(disc_r) - dimpled - openings
         marks.append(disc.translate((sx, sz)))
         marks += _notes(g, disc_r)
     if lay.character is not None:
@@ -431,7 +427,7 @@ def front(g: Geometry) -> Shape:
     return Shape(solid - inlay, inlay)
 
 
-def _dimples(pattern: CrossSection, openings: CrossSection) -> CrossSection:
+def dimples(pattern: CrossSection, openings: CrossSection) -> CrossSection:
     """The grille pattern where it is not already open: dimples on top of a hole are left
     out, a slot that runs into an opening stops a bar's width before it."""
     near = openings.offset(1.0)
@@ -526,7 +522,7 @@ def _front_stereo(g: Geometry) -> Shape:
     back = g.panel_back
     openings = patterns.grille(cfg.grille, GRILLE_R)
     disc_r = 30.0
-    dimples = _dimples(patterns.grille(cfg.grille, disc_r - 2.0), openings)
+    dimpled = dimples(patterns.grille(cfg.grille, disc_r - 2.0), openings)
     parts: list[Manifold] = [panel]
     cuts: list[Manifold] = []
     marks: list[CrossSection] = []
@@ -535,14 +531,14 @@ def _front_stereo(g: Geometry) -> Shape:
                    FRS5X_LUG[1] / 2 + 0.5)  # fmt: skip
     for sx, sz in lay.speakers:
         cuts.append(xz_slab(openings.translate((sx, sz)), WALL - 1.0, back + 1.0))
-        if not dimples.is_empty():
-            cuts.append(xz_slab(dimples.translate((sx, sz)), WALL - 0.01, WALL + DIMPLE))
+        if not dimpled.is_empty():
+            cuts.append(xz_slab(dimpled.translate((sx, sz)), WALL - 0.01, WALL + DIMPLE))
         ring = circle(FRS5X_FRAME_R + 0.3 + 1.6) - circle(FRS5X_FRAME_R + 0.3) - lug_gap
         parts.append(xz_slab(ring.translate((sx, sz)), back - 0.01, back + FRS5X_T - 0.3))
         for x, z in chamber_bosses(sx, sz):
             parts.append(cylinder_y(3.0, x, z, back - 0.01, back + CHAMBER_BOSS_H))
             cuts.append(cylinder_y(pilot, x, z, back - 1.0, back + CHAMBER_BOSS_H + 0.1))
-        marks.append((circle(disc_r) - dimples - openings).translate((sx, sz)))
+        marks.append((circle(disc_r) - dimpled - openings).translate((sx, sz)))
     solid = union(parts) - union(cuts)
     nx0, nz0, nx1, nz1 = lay.name_box
     if cfg.name:
@@ -638,7 +634,7 @@ def base(g: Geometry) -> Shape:
             box(ax - aw - tol, ay - slot, BASE + 1.0, ax + aw + tol, ay + slot, BASE + 14.1)
         )
     for x, y in lay.anchors:
-        parts.append(_tie_anchor(x, y))
+        parts.append(tie_anchor(x, y))
     if lay.powerbank is not None:
         px, py = lay.powerbank
         w, d = 93.0, 61.0
@@ -681,7 +677,7 @@ def base(g: Geometry) -> Shape:
     return Shape(union(parts) - union(cuts), Manifold())
 
 
-def _tie_anchor(x: float, y: float) -> Manifold:
+def tie_anchor(x: float, y: float) -> Manifold:
     """Mount for a 3.6 mm cable tie: bridge over a 4.5 mm gap, the tie runs along y."""
     posts = [
         box(x + sx, y - 2.0, BASE - 0.01, x + sx + 2.5, y + 2.0, BASE + 5.0) for sx in (-4.75, 2.25)
