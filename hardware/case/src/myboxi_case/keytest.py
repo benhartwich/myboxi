@@ -6,7 +6,7 @@ It answers before the cube redesign: does a cap held captive by its collar click
 it stick, and which gap suits the printer.
 
 Assembly frame: the outer face of the wall is the top (z = WALL_T), the inside is below z = 0.
-The button dimensions are typical values for R13-507 style buttons, not measured: the shims
+The head of the R13-507 style buttons is not measured yet (thread and ring are): the shims
 take up the unknown height of the button head.
 """
 
@@ -31,8 +31,9 @@ WALL_T = 3.0  # like the case wall; the cap top is flush with the outer face
 PLATE = (146.0, 56.0)  # wall piece and holder plate, x and y
 PLATE_R = 6.0
 
-# 16 mm panel push button (R13-507 type), typical values.
-BUTTON_HOLE = 16.3  # M16 thread
+# 16 mm panel push button (R13-507 type): thread Ø 15.5 and ring Ø 19 measured, rest typical.
+BUTTON_HOLE = 16.0  # thread measured Ø 15.5
+RING_D = 19.0  # measured; sits on the holder plate
 KNOB_POCKET = 15.0  # recess under the cap that centres it on the button head (head Ø ~13)
 HEAD_MIN = 6.0  # assumed lowest height of the head above the panel; shims add the rest
 
@@ -158,7 +159,7 @@ def buttons() -> Manifold:
     out: list[Manifold] = []
     for x, y in button_points():
         out += [
-            cylinder_z(10.0, x, y, z, z + 2.0),
+            cylinder_z(RING_D / 2, x, y, z, z + 2.0),
             cylinder_z(6.5, x, y, z + 2.0, z + HEAD_MIN),
             cylinder_z(BUTTON_HOLE / 2 - 0.3, x, y, z - 22.0, z),
         ]
