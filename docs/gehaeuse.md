@@ -103,7 +103,7 @@ Für Stereoklang und später Sprachsteuerung (SPEC §9.8, noch nicht freigegeben
 
 ## Kuschelwürfel
 
-Ein weicher Würfel mit 160 mm Kantenlänge, nur mit Pi 4 (`hardware/case/src/myboxi_case/kuschel.py`). Der Korpus ist einfarbig und hat an den senkrechten Kanten und an der Oberkante 22 mm Radius. Die Figur steht mittig oben auf einem 1 mm tief eingelassenen Teller mit farbigem Rand. Um den Teller liegen die vier Lochgruppen der Mikrofone. Die Tasten − und + sind große Pillen am linken und rechten Rand der Oberseite, Play/Pause und Weiter sitzen als runde Kappen vorn. Ein Lochband läuft um alle vier Seiten: vor den Lautsprechern in den Seitenwänden geht es durch, hinten als Lüftung, sonst sind es flache Vertiefungen. Der Name steht unten vorn. Die Teile sind fest vorgegeben; andere Angaben zu Pi, Lautsprecher und Tastern im Konfigurator gelten hier nicht.
+Ein weicher Würfel mit 160 mm Kantenlänge, nur mit Pi 4 (`hardware/case/src/myboxi_case/kuschel.py`). Der Korpus ist einfarbig und hat an den senkrechten Kanten und an der Oberkante 28 mm Radius, unten 6 mm. Die Figur steht mittig oben auf einem bündigen Teller in der Farbe der Tasten, mit einem Ring in der Akzentfarbe. Um den Teller liegen die vier Lochgruppen der Mikrofone. Die Tasten − und + sind große Pillen links und rechts dicht neben dem Teller, Play/Pause und Weiter sitzen als runde Kappen vorn. Alle Kappen stehen 1,6 mm aus der Wand heraus. Ein Lochband läuft ohne Unterbrechung rund um den Würfel, auch über die runden Ecken: vor den Lautsprechern in den Seitenwänden geht es durch, hinten als Lüftung, sonst sind es flache Vertiefungen. Der Name ist unten vorn eingeprägt, in der Korpusfarbe. Vorbild ist das Konzeptbild „Kuschelwürfel“. Die Teile sind fest vorgegeben; andere Angaben zu Pi, Lautsprecher und Tastern im Konfigurator gelten hier nicht.
 
 | Teil | Hinweis |
 |---|---|
@@ -116,8 +116,8 @@ Ein weicher Würfel mit 160 mm Kantenlänge, nur mit Pi 4 (`hardware/case/src/my
 
 - **Tasten:** wie im Tasten-Teststück. Jede Kappe hat innen einen Kragen und lässt sich nicht herausziehen. Die Taster stecken in gedruckten Haltern, die an Pfosten unter der Oberseite bzw. an einer Rippe hinter der Front festgeschraubt werden. Vorerst gilt der Spalt 0,3 mm; das Ergebnis des Teststücks wird übernommen.
 - **Klang:** Über jeden Lautsprecher kommt eine geschlossene Kammer (Zylinder und Kegel, etwa 0,2 l) mit etwas Füllwatte. Sie wird mit 4 Schrauben M2,5 an Domen der Seitenwand festgeschraubt und mit der offenen Seite nach oben gedruckt.
-- **NFC:** Das Modul sitzt direkt unter dem Teller, die Antenne liegt 3,6 mm unter der Standfläche der Figur. Die Mikrofon-Platine liegt so tief, dass sie das NFC-Feld nicht stört. Ob das NFC-Modul durch den Teller sicher liest, muss mit echten Teilen geprüft werden.
-- **Druck:** Fuzzy Skin (Stoff-Optik) nur für den Korpus, Modus „Kontur“. Kappen, Teller und Gravur bleiben glatt. Der Korpus passt auf Drucker ab 180 mm Bauraum.
+- **NFC:** Das Modul sitzt direkt unter dem Teller, die Antenne liegt 4 mm unter der Standfläche der Figur (Oberseite 2,4 mm). Die Mikrofon-Platine liegt so tief, dass sie das NFC-Feld nicht stört. Ob das NFC-Modul durch den Teller sicher liest, muss mit echten Teilen geprüft werden.
+- **Druck:** Fuzzy Skin (Stoff-Optik) nur für den Korpus, Modus „Kontur“. Kappen und Teller bleiben glatt. Der Korpus passt auf Drucker ab 180 mm Bauraum.
 - **Verkabelung des Verstärkers:** Eingang L, G, R an ein Klinkenkabel von der Mikrofon-Platine, 5 V vom Pi (Pin 2 und 6), Ausgänge L OUT und R OUT an die Lautsprecher. Den Minuspol der Lautsprecher nie mit GND verbinden.
 
 ## Maße vor dem Druck prüfen

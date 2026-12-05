@@ -262,7 +262,7 @@ def _stereo(cfg: CaseConfig) -> Layout:
 
 
 KUSCHEL = 160.0  # Kuschelwürfel: edge length
-KUSCHEL_R = 22.0  # radius of its vertical edges and the top edge
+KUSCHEL_R = 28.0  # radius of its vertical edges and the top edge
 
 
 def _kuschel(cfg: CaseConfig) -> Layout:
@@ -285,18 +285,18 @@ def _kuschel(cfg: CaseConfig) -> Layout:
         figure=(s / 2, s / 2),
         buttons=(),
         speaker=(s / 2, 69.0),  # y and z of both speakers, on the side walls
-        name_box=(32.0, 12.0, s - 32.0, 30.0),
+        name_box=(40.0, 11.0, s - 40.0, 29.0),
         board=BoardPlace(52.0, 12.0, 90),
         amp=(0.0, 0.0),  # no I2S amplifier
-        socket=(120.0, 22.0),
+        socket=(114.0, 24.0),
         powerbank=None,
         anchors=((44.0, 60.0), (120.0, 60.0)),
         mic=(s / 2, s / 2),
         socket_round=True,
-        top_t=3.0,
-        figure_recess=1.0,
+        top_t=2.4,  # flush plate: the antenna stays 4 mm under the figure
+        figure_recess=0.0,
         mic_gap=36.0,
-        mic_posts=(60.0, 145.0, 270.0),
+        mic_posts=(60.0, 228.0, 270.0),
     )
 
 

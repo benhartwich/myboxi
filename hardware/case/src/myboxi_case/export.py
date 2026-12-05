@@ -568,8 +568,9 @@ def _kuschel_readme(model: CaseModel, colour: Callable[[Role], str]) -> list[str
         "  unten, die Tastenkappen mit der Sichtseite nach unten, die Lautsprecherkammern mit",
         "  der offenen Seite nach oben.",
         "  Fuzzy Skin (Stoff-Optik): nur für den Korpus einschalten, Modus „Kontur“ (nur",
-        "  Außenwände), z. B. Dicke 0,3 mm, Punktabstand 0,8 mm. Kappen, Teller und Gravur",
-        "  bleiben glatt. Ohne Fuzzy Skin sieht der Würfel glatt und matt aus.",
+        "  Außenwände), z. B. Dicke 0,3 mm, Punktabstand 0,8 mm. Kappen und Teller bleiben",
+        "  glatt. Ohne Fuzzy Skin sieht der Würfel glatt und matt aus. Der Name ist in den",
+        "  Korpus eingeprägt (Korpusfarbe); bei Fuzzy Skin wird er etwas weicher.",
         "  Figurensockel: Druckpause bei 2,2 mm, NFC-Tag (25 mm, NTAG213) einlegen, weiter.",
     ]
     if multi:
@@ -578,9 +579,8 @@ def _kuschel_readme(model: CaseModel, colour: Callable[[Role], str]) -> list[str
             "MEHRFARBIG (z. B. Snapmaker U1, Orca/Snapmaker Orca)",
             f"  Snapmaker U1: die Dateien in {U1_FOLDER}/ in Snapmaker Orca öffnen.",
             f"    Kopf 1: Korpus, Boden, Tastenhalter, Lautsprecherkammern – {colour('body')}",
-            f"    Kopf 2: Tastenkappen – {colour('front')}",
-            "    Kopf 3: Einlagen (Name, Symbole, Tellerrand) und Figurensockel – "
-            + colour("accent"),
+            f"    Kopf 2: Tastenkappen und Teller – {colour('front')}",
+            "    Kopf 3: Einlagen (Symbole, Tellerrand) und Figurensockel – " + colour("accent"),
             "  Ohne Mehrfarbdrucker: Einlagen-Teile löschen, die Gravur bleibt sichtbar.",
         ]
     lines += [

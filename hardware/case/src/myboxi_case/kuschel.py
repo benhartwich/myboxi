@@ -58,7 +58,6 @@ from myboxi_case.geom import (
 )
 from myboxi_case.layout import (
     BASE,
-    BOTTOM_ROUND,
     COLUMN_R,
     ENGRAVE,
     KUSCHEL_R,
@@ -73,22 +72,26 @@ from myboxi_case.layout import (
 
 # Keys (keytest.py has the measured button and the cap dimensions).
 KEY_GAP = 0.3  # per side, until the key test says otherwise
-PILL_X = 26.0  # distance of the pill centres from the left and right faces
+PILL_X = 36.0  # distance of the pill centres from the left and right faces, near the plate
 PILL_PITCH = 28.0  # two buttons under each pill
 FRONT_KEYS = (58.0, 102.0)  # x of play/pause and next on the front
 FRONT_KEY_Z = 104.0  # its buttons end below the microphone board
+PROUD = 1.6  # caps stand out of the wall like cushions
+PROUD_EDGE = (1.0, 1.2)  # inset and height of the chamfer round the cap's top (prints on it)
 HOLD = (keytest.COLLAR_T - keytest.POCKET_D) + keytest.RING_H + keytest.HEAD - keytest.PRELOAD
 BUTTON_BODY = (8.0, 22.0)  # radius, length below the holder (with screw terminals; measure)
 NUT_R, NUT_T = 11.0, 4.0  # M16 nut under the holder, turned by hand or with pliers
+
+BOTTOM_R = 6.0  # rounded bottom edge; the wall follows it inside at 45°, the base sits within
 
 # Plate for the figure in the middle of the top.
 PLATE_R = 28.0
 RIM_W = 2.8
 
 # Band of holes around the sides.
-BAND_Z = (36.0, 90.0)
-BAND_INSET = 26.0  # from each vertical edge, where the flat face begins plus a margin
+BAND_Z = (31.0, 87.0)
 DIMPLE = 1.0
+NAME_DEPTH = 1.0  # the name is pressed into the front, in the body's colour
 VENT = (40.0, 120.0, 60.0)  # back: through holes between these x, above this z
 
 # Speakers in the side walls (centre y and z from the layout).
@@ -106,8 +109,11 @@ EAR_T = 2.4
 # Inside.
 MIC_TUBE = (3.8, 1.2, 1.5)  # inner radius, wall, gap above the board (foam ring)
 AMP_HW104 = (21.0, 18.0, 5.0)  # PAM8403 board (HW-104): length, width, height with parts
-AMP_AT = (16.0, 18.0)  # corner of its tray on the base
-PILL_POSTS = ((12.5, 58.0), (12.5, 102.0))  # holder posts of the left pill, clear of the
+AMP_AT = (24.0, 22.0)  # corner of its tray on the base
+PILL_POSTS = (
+    (PILL_X - 13.5, 58.0),
+    (PILL_X - 13.5, 102.0),
+)  # holder posts of the left pill, clear of the
 # cap collar (they merge into the rounded wall up top); mirrored for the right pill
 POST_R = 3.5
 
@@ -198,16 +204,22 @@ def keys(lay: Layout) -> list[Key]:
 
 
 def cap(k: Key, t: float) -> tuple[Manifold, Manifold]:
-    """Cap and its engraved symbol (local frame): flush top, collar under the wall, a recess
-    for each button head."""
-    top = slab(k.opening.offset(-KEY_GAP), 0.0, t)
+    """Cap and its engraved symbol (local frame): a top that stands PROUD out of the wall with
+    a chamfered edge, a collar under the wall, a recess for each button head."""
+    face = k.opening.offset(-KEY_GAP)
+    inset, edge = PROUD_EDGE
+    top = union([
+        slab(face, 0.0, t + PROUD - edge),
+        Manifold.batch_hull([slab(face, t + PROUD - edge - 0.01, t + PROUD - edge),
+                             slab(face.offset(-inset), t + PROUD - 0.01, t + PROUD)]),
+    ])  # fmt: skip
     collar = slab(k.opening.offset(keytest.COLLAR_W), -keytest.COLLAR_T, 0.0)
     pockets = [
         cylinder_z(keytest.KNOB_POCKET / 2, u, v, -keytest.COLLAR_T - 1.0,
                    -keytest.COLLAR_T + keytest.POCKET_D)
         for u, v in k.heads
     ]  # fmt: skip
-    inlay = slab(k.symbol, t - ENGRAVE, t + 0.01) ^ top
+    inlay = slab(k.symbol, t + PROUD - ENGRAVE, t + PROUD + 0.01) ^ top
     return union([top, collar]) - union([*pockets, inlay]), inlay
 
 
@@ -254,42 +266,94 @@ def button_solids(k: Key) -> Manifold:
 # --- band of holes --------------------------------------------------------------------
 
 
-def _band_items(kind: Grille, x0: float, y0: float, x1: float, y1: float) -> list[CrossSection]:
-    """The pattern's openings, each fully inside the rectangle."""
-    if kind == "lines":
-        pitch, half = 5.5, 1.5
-        n = int((y1 - y0 - 2 * half) / pitch)
-        start = (y0 + y1) / 2 - n * pitch / 2
-        return [rounded_rect(x0, y - half, x1, y + half, half) for y in
-                (start + i * pitch for i in range(n + 1))]  # fmt: skip
+SIDES = ("front", "right", "back", "left")  # in order around the case (counter-clockwise)
+
+
+def _pattern(kind: Grille) -> tuple[float, CrossSection, float]:
+    """Pitch, one opening (centred on 0) and its radius."""
     if kind == "dots":
-        pitch, item, r = 4.7, CrossSection.circle(1.75), 1.75
-    elif kind == "stars":
-        pitch, item, r = 7.3, patterns.star(3.4, 2.0), 3.4
-    else:
-        pitch, item, r = 8.2, patterns.heart(6.8), 3.7
-    items: list[CrossSection] = []
-    row_h = pitch * math.sqrt(3) / 2
-    cy = (y0 + y1) / 2
-    rows = int((y1 - y0) / 2 / row_h) + 1
-    cx = (x0 + x1) / 2
-    cols = int((x1 - x0) / 2 / pitch) + 2
-    for j in range(-rows, rows + 1):
-        y = cy + j * row_h
-        offset = pitch / 2 if j % 2 else 0.0
-        for i in range(-cols, cols + 1):
-            x = cx + i * pitch + offset
-            if x0 + r <= x <= x1 - r and y0 + r <= y <= y1 - r:
-                items.append(item.translate((x, y)))
-    return items
+        return 4.0, CrossSection.circle(1.35), 1.35
+    if kind == "stars":
+        return 8.0, patterns.star(3.4, 2.0), 3.4
+    if kind == "hearts":
+        return 8.2, patterns.heart(6.8), 3.7
+    return 5.5, CrossSection(), 1.5  # lines: rings around the case
+
+
+def band_grid(lay: Layout, kind: Grille) -> list[tuple[float, float]]:
+    """Centres (p, z) of the band's openings, p measured along the outer surface around the
+    case from the start of the front's flat face. The pitch is stretched a little so that the
+    rows close on themselves; the front is centred on a column."""
+    face, arc = lay.width - 2 * KUSCHEL_R, KUSCHEL_R * math.pi / 2
+    perimeter = 4 * (face + arc)
+    pitch, _, r = _pattern(kind)
+    z0, z1 = BAND_Z
+    if kind == "lines":
+        n = int((z1 - z0 - 2 * r) / pitch)
+        start = (z0 + z1) / 2 - n * pitch / 2
+        return [(0.0, start + i * pitch) for i in range(n + 1)]
+    cols = round(perimeter / pitch)
+    pitch = perimeter / cols
+    row_h = _pattern(kind)[0] * math.sqrt(3) / 2
+    rows = int((z1 - z0 - 2 * r) / row_h)
+    zc = (z0 + z1) / 2
+    out: list[tuple[float, float]] = []
+    for j in range(rows + 1):
+        z = zc + (j - rows / 2) * row_h
+        shift = pitch / 2 if j % 2 else 0.0
+        out += [((face / 2 + i * pitch + shift) % perimeter, z) for i in range(cols)]
+    return out
+
+
+def _segment(lay: Layout, p: float) -> tuple[str, float]:
+    """Where p lies: a side and u in its frame, or a corner ("c" + side before it) and the
+    angle in radians turned from that side."""
+    face, arc = lay.width - 2 * KUSCHEL_R, KUSCHEL_R * math.pi / 2
+    i = int(p // (face + arc)) % 4
+    rest = p - i * (face + arc)
+    side = SIDES[i]
+    if rest < face:
+        u0 = KUSCHEL_R if side in ("front", "right") else KUSCHEL_R - lay.width
+        return side, u0 + rest
+    return "c" + side, (rest - face) / KUSCHEL_R
+
+
+def corner_frame(lay: Layout, side: str, angle: float) -> Frame:
+    """A frame tangent to the rounded vertical edge after ``side``, turned by ``angle``."""
+    f = frames(lay)[side]
+    n, t = np.array(f.w), np.array(f.u)
+    w = n * math.cos(angle) + t * math.sin(angle)
+    u = t * math.cos(angle) - n * math.sin(angle)
+    s, r = lay.width, KUSCHEL_R
+    centre = {
+        "front": (s - r, r), "right": (s - r, s - r), "back": (r, s - r), "left": (r, r),
+    }[side]  # fmt: skip
+    inner = r - WALL
+    origin = (float(centre[0] + w[0] * inner), float(centre[1] + w[1] * inner), 0.0)
+    return Frame(
+        origin,
+        (float(u[0]), float(u[1]), 0.0),
+        (0.0, 0.0, 1.0),
+        (float(w[0]), float(w[1]), 0.0),
+        WALL,
+    )
 
 
 def band(lay: Layout, kind: Grille, side: str) -> tuple[CrossSection, CrossSection]:
-    """Through openings and dimples of one side (u/v of its frame)."""
-    s = lay.width
+    """Through openings and dimples of one flat side (u/v of its frame)."""
+    s, r = lay.width, KUSCHEL_R
     positive = side in ("front", "right")  # left and back run along -y and -x
-    lo, hi = (BAND_INSET, s - BAND_INSET) if positive else (BAND_INSET - s, -BAND_INSET)
-    items = _band_items(kind, lo, BAND_Z[0], hi, BAND_Z[1])
+    lo, hi = (r, s - r) if positive else (r - s, -r)
+    _, item, rad = _pattern(kind)
+    if kind == "lines":
+        items = [rect(lo, z - rad, hi, z + rad) for _, z in band_grid(lay, kind)]
+    else:
+        items = [
+            item.translate((u, z))
+            for p, z in band_grid(lay, kind)
+            for where, u in (_segment(lay, p),)
+            if where == side
+        ]
     if side in ("left", "right"):
         sy, sz = lay.speaker
         disc = circle(GRILLE_R, -sy if side == "left" else sy, sz)
@@ -312,13 +376,42 @@ def band(lay: Layout, kind: Grille, side: str) -> tuple[CrossSection, CrossSecti
     return openings, section_union(kept)
 
 
+def corner_dimples(lay: Layout, kind: Grille) -> Manifold:
+    """The band where it runs round the four vertical edges: dimples only."""
+    r = KUSCHEL_R
+    if kind == "lines":
+        rings: list[Manifold] = []
+        for side in SIDES:
+            f = frames(lay)[side]
+            cx, cy, _ = corner_frame(lay, side, 0.0).origin
+            n = np.array(f.w)
+            cx, cy = cx - n[0] * (r - WALL), cy - n[1] * (r - WALL)
+            quarter = box(0.0, 0.0, -1.0, r + 2.0, r + 2.0, lay.height + 1.0)
+            turn = {"front": -90.0, "right": 0.0, "back": 90.0, "left": 180.0}[side]
+            quarter = quarter.rotate((0.0, 0.0, turn)).translate((cx, cy, 0.0))
+            for _, z in band_grid(lay, kind):
+                ring = cylinder_z(r + 1.0, cx, cy, z - 1.5, z + 1.5) - cylinder_z(
+                    r - DIMPLE, cx, cy, z - 2.0, z + 2.0
+                )
+                rings.append(ring ^ quarter)
+        return union(rings)
+    _, item, _ = _pattern(kind)
+    item = item.offset(0.45).offset(-0.45)
+    out: list[Manifold] = []
+    for p, z in band_grid(lay, kind):
+        where, angle = _segment(lay, p)
+        if where.startswith("c"):
+            f = corner_frame(lay, where[1:], angle)
+            out.append(f.place(slab(item.translate((0.0, z)), WALL - DIMPLE, WALL + 1.0)))
+    return union(out)
+
+
 # --- the parts ------------------------------------------------------------------------
 
 
 def _columns(lay: Layout) -> list[tuple[float, float]]:
-    """Screw columns in the four rounded corners, touching the wall."""
-    ri = KUSCHEL_R - WALL
-    k = (ri - COLUMN_R + 0.4) / math.sqrt(2)
+    """Screw columns in the four rounded corners, far enough in for the base's screws."""
+    k = (KUSCHEL_R - WALL - BOTTOM_R - 4.2) / math.sqrt(2)
     c = KUSCHEL_R - k
     s = lay.width
     return [(c, c), (s - c, c), (c, s - c), (s - c, s - c)]
@@ -346,9 +439,11 @@ def body(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> parts.Shape:
     top_in = h - tt
     tol = cfg.tolerance
     outline = profile(s, s, KUSCHEL_R, KUSCHEL_R)
-    outer = rounded_prism(outline, h, KUSCHEL_R, BOTTOM_ROUND)
-    cavity = rounded_prism(outline.offset(-WALL), top_in + 1.0, KUSCHEL_R - WALL)
-    shell = outer - cavity.translate((0, 0, -1.0))
+    outer = rounded_prism(outline, h, KUSCHEL_R, BOTTOM_R)
+    upper = rounded_prism(outline.offset(-WALL), top_in - BOTTOM_R, KUSCHEL_R - WALL)
+    mouth = prism(outline.offset(-WALL - BOTTOM_R - 1.0), -1.01, -1.0)
+    cavity = Manifold.batch_hull([upper.translate((0, 0, BOTTOM_R)), mouth])
+    shell = outer - cavity
 
     m3 = g.pilot(parts.PILOT_M3)
     m25 = g.pilot(parts.PILOT_M25)
@@ -428,22 +523,27 @@ def body(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> parts.Shape:
         if not openings.is_empty():
             holes.append(f.place(slab(openings, -SEAT[2] - 1.0, f.thickness + 1.0)))
         dimples.append(f.place(slab(dimple, f.thickness - DIMPLE, f.thickness + 1.0)))
+    dimples.append(corner_dimples(lay, cfg.grille))
     shell -= union([*holes, *dimples])
 
-    # Recessed plate for the figure; rim and name engraved for the accent colour.
+    # Plate for the figure: a field in the front's colour with a ring in the accent colour,
+    # both flush with the top (they print as the first layers). The name is pressed into the
+    # front in the body's colour.
     fx, fy = lay.figure
-    shell -= cylinder_z(PLATE_R, fx, fy, h - lay.figure_recess, h + 1.0)
-    rim = circle(PLATE_R + RIM_W, fx, fy) - circle(PLATE_R, fx, fy)
-    marks = [prism(rim, h - ENGRAVE, h + 0.01)]
+    if lay.figure_recess > 0:
+        shell -= cylinder_z(PLATE_R, fx, fy, h - lay.figure_recess, h + 1.0)
     if cfg.name:
         nx0, nz0, nx1, nz1 = lay.name_box
         label = text.fitted(cfg.name, nx1 - nx0, (nz1 - nz0) * 0.8, 5.0)
         _, ly0, _, ly1 = bounds(label)
         label = label.translate(((nx0 + nx1) / 2, (nz0 + nz1) / 2 - (ly0 + ly1) / 2))
-        front = fr["front"]
-        marks.append(front.place(slab(label, WALL - ENGRAVE, WALL + 0.01)))
-    inlay = union(marks) ^ shell
-    return parts.Shape(shell - inlay, inlay)
+        shell -= fr["front"].place(slab(label, WALL - NAME_DEPTH, WALL + 1.0))
+    rim = circle(PLATE_R + RIM_W, fx, fy) - circle(PLATE_R, fx, fy)
+    inlay = prism(rim, h - ENGRAVE, h + 0.01) ^ shell
+    if cfg.colors != "multi":
+        return parts.Shape(shell - inlay, inlay)
+    panel = cylinder_z(PLATE_R, fx, fy, h - ENGRAVE, h + 0.01) ^ shell
+    return parts.Shape(shell - inlay - panel, inlay, panel)
 
 
 def chamber(lay: Layout, side: str) -> Manifold:
@@ -505,7 +605,7 @@ def holder_piece(lay: Layout, k: Key) -> Manifold:
 def base(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> Manifold:
     tol = cfg.tolerance
     s = lay.width
-    footprint = profile(s, s, KUSCHEL_R, KUSCHEL_R).offset(-WALL - tol)
+    footprint = profile(s, s, KUSCHEL_R, KUSCHEL_R).offset(-WALL - BOTTOM_R - tol)
     solids = [prism(footprint, 0.0, BASE)]
     cuts: list[Manifold] = []
     for x, y in _columns(lay):
@@ -589,17 +689,20 @@ def build_model(cfg: CaseConfig) -> CaseModel:
     def piece(
         key: str, label: str, solid: Manifold, color: str, tool: int,
         rotation: tuple[float, float, float], explode: tuple[float, float, float],
-        inlay: Manifold | None = None,
+        inlay: Manifold | None = None, panel: Manifold | None = None,
     ) -> Piece:  # fmt: skip
         if multi and inlay is not None and not inlay.is_empty():
-            return Piece(key, label, solid, color, tool, rotation, explode, inlay, accent_c)
+            return Piece(
+                key, label, solid, color, tool, rotation, explode, inlay, accent_c,
+                panel=panel if panel is not None else Manifold(), panel_color=front_c,
+            )  # fmt: skip
         # Single colour: the engraving stays empty, readable by its shadow.
         return Piece(key, label, solid, color, tool, rotation, explode)
 
     shape = body(cfg, lay, g)
     pieces = [
         piece("body", "Korpus", shape.solid, body_c, TOOL_BODY, (180, 0, 0), (0, 0, 1),
-              shape.inlay),
+              shape.inlay, shape.panel),
         piece("base", "Boden", base(cfg, lay, g), body_c, TOOL_BODY, (0, 0, 0), (0, 0, -1)),
     ]  # fmt: skip
     cap_c, cap_tool = (front_c, TOOL_FRONT) if multi else (body_c, TOOL_BODY)
