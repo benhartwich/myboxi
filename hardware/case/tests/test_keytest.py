@@ -38,8 +38,8 @@ def test_holder_has_a_hole_per_button() -> None:
 
 
 def test_pressed_collar_clears_the_button_ring() -> None:
-    # Ring of the button is about 2 mm high (stand-in); the pressed cap must stay above it.
-    ring_top = keytest.holder_top() + 2.0
+    # The pressed cap must stay above the button's ring.
+    ring_top = keytest.holder_top() + keytest.RING_H
     collar_bottom = -keytest.COLLAR_T - keytest.TRAVEL
     assert collar_bottom > ring_top + 0.5
 

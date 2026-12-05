@@ -6,8 +6,8 @@ It answers before the cube redesign: does a cap held captive by its collar click
 it stick, and which gap suits the printer.
 
 Assembly frame: the outer face of the wall is the top (z = WALL_T), the inside is below z = 0.
-Button dimensions are measured on the bought R13-507 style buttons; thin shims under the
-posts take up print tolerances.
+Button dimensions are measured on the bought R13-507 style buttons except the height of the
+ring under the head; shims under the posts take up the difference and print tolerances.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ PLATE_R = 6.0
 # 16 mm panel push button (R13-507 type), measured.
 BUTTON_HOLE = 16.0  # thread measured Ø 15.5
 RING_D = 19.0  # measured; sits on the holder plate
+RING_H = 1.5  # not measured yet: assumed low, the shims add the rest
 HEAD_D = 13.0
 KNOB_POCKET = HEAD_D + 1.0  # recess under the cap that centres it on the head
 HEAD = 6.0  # height of the head above the ring
@@ -54,7 +55,7 @@ POST_R = 4.5
 POST_INSET = 7.0
 PILOT_R = 1.25  # self-tapping M3
 SCREW_R = 1.7
-SHIMS = (0.5, 1.0)  # four of each, one stack per post
+SHIMS = (0.5, 1.0, 2.0)  # four of each, one stack per post
 SHIM_R = (4.0, 1.7)
 
 PILL_X = 35.0
@@ -79,7 +80,7 @@ class KeyPart:
 
 def holder_top() -> float:
     """Top of the holder plate without shims: the head lifts the cap by PRELOAD."""
-    return -(COLLAR_T - POCKET_D) - HEAD + PRELOAD
+    return -(COLLAR_T - POCKET_D) - RING_H - HEAD + PRELOAD
 
 
 def button_points() -> list[tuple[float, float]]:
@@ -161,8 +162,8 @@ def buttons() -> Manifold:
     out: list[Manifold] = []
     for x, y in button_points():
         out += [
-            cylinder_z(RING_D / 2, x, y, z, z + 2.0),
-            cylinder_z(HEAD_D / 2, x, y, z + 2.0, z + HEAD),
+            cylinder_z(RING_D / 2, x, y, z, z + RING_H),
+            cylinder_z(HEAD_D / 2, x, y, z + RING_H, z + RING_H + HEAD),
             cylinder_z(BUTTON_HOLE / 2 - 0.3, x, y, z - 22.0, z),
         ]
     return union(out)
@@ -217,7 +218,8 @@ Teile
 - pille-02/-03/-04.stl, rund-02/-03/-04.stl: Kappen mit 0,2 / 0,3 / 0,4 mm Spalt
   je Seite. Erkennbar an 2, 3 oder 4 Punkten unten. Oberseite liegt auf dem Bett.
 - halteplatte.stl: hält die Taster (Mutter von unten).
-- scheibe-*.stl: je 4 Distanzscheiben 0,5 und 1 mm, zum Feinjustieren.
+- scheibe-*.stl: je 4 Distanzscheiben 0,5 / 1 / 2 mm. Der Generator nimmt einen
+  1,5 mm hohen Ring am Taster an; ist er höher, gleichen die Scheiben das aus.
 
 Dazu: 5 Taster 16 mm, 4 Schrauben M3 × 12 (selbstschneidend, oder M3 in den
 Pfosten vorbohren), Litzen. Die beiden Taster unter der Pille parallel anschließen.
