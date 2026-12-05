@@ -92,10 +92,12 @@ class Layout:
     mic: tuple[float, float] | None = None
     socket_round: bool = False
     line_amp: tuple[float, float] | None = None  # corner (x, y) of the amplifier's space
-    # Kuschelwürfel: a thicker top (flush key caps), the figure in a recessed plate, and the
-    # microphone board lower under the top (sound tubes lead down to it).
+    # Kuschelwürfel: its own top thickness, the figure on a raised plate (negative recess) with
+    # the NFC board lifted into it, and the microphone board lower under the top (sound tubes
+    # lead down to it).
     top_t: float = TOP
     figure_recess: float = 0.0
+    nfc_lift: float = 0.0  # the NFC board's top above the top plate's inner face
     mic_gap: float = 1.0  # between the microphone board and the top plate
     mic_posts: tuple[float, ...] = MIC_POSTS
 
@@ -262,13 +264,13 @@ def _stereo(cfg: CaseConfig) -> Layout:
 
 
 KUSCHEL = 160.0  # Kuschelwürfel: edge length
-KUSCHEL_R = 28.0  # radius of its vertical edges and the top edge
+KUSCHEL_R = 32.0  # radius of its vertical edges (kuschel.py has the top and bottom edges)
 
 
 def _kuschel(cfg: CaseConfig) -> Layout:
-    """Kuschelwürfel (docs/gehaeuse.md): one colour, soft edges, the figure on a plate in the
-    middle of the top, two pill keys on the left and right, play/pause and next on the front,
-    the speakers in the side walls behind a band of holes that runs around all four sides.
+    """Kuschelwürfel (docs/gehaeuse.md): one colour, a soft pillow shape, the figure on a raised
+    plate in the middle of the top, two short pill keys beside it, play/pause and next on the
+    front, the speakers in the side walls behind a band of holes round the middle.
 
     Its parts are fixed (config.KUSCHEL_PARTS). The keys, speakers, chambers and the band are
     built in kuschel.py; this layout carries the shared positions.
@@ -284,19 +286,20 @@ def _kuschel(cfg: CaseConfig) -> Layout:
         frame_top=0.0,
         figure=(s / 2, s / 2),
         buttons=(),
-        speaker=(s / 2, 69.0),  # y and z of both speakers, on the side walls
-        name_box=(40.0, 11.0, s - 40.0, 29.0),
-        board=BoardPlace(52.0, 12.0, 90),
+        speaker=(s / 2, 75.0),  # y and z of both speakers, on the side walls
+        name_box=(42.0, 30.0, s - 42.0, 50.0),
+        board=BoardPlace(52.0, 30.0, 90),
         amp=(0.0, 0.0),  # no I2S amplifier
-        socket=(114.0, 24.0),
+        socket=(110.0, 50.0),
         powerbank=None,
-        anchors=((44.0, 60.0), (120.0, 60.0)),
-        mic=(s / 2, s / 2),
+        anchors=((44.0, 100.0), (120.0, 60.0)),
+        mic=(s / 2, s / 2 + 10.0),  # behind the plate: clear of the front buttons
         socket_round=True,
-        top_t=2.4,  # flush plate: the antenna stays 4 mm under the figure
-        figure_recess=0.0,
+        top_t=2.4,
+        figure_recess=-3.0,  # the plate stands 3 mm out of the top
+        nfc_lift=3.8,  # the board lies right under the plate's 1.6 mm skin
         mic_gap=36.0,
-        mic_posts=(60.0, 228.0, 270.0),
+        mic_posts=(30.0, 150.0, 250.0),
     )
 
 

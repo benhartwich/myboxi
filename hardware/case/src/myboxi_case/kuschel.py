@@ -1,15 +1,18 @@
-"""Kuschelwürfel: a soft cube with printed key caps and the speakers in the side walls.
+"""Kuschelwürfel: a soft pillow-shaped cube with printed key caps and the speakers in the sides.
 
-One colour body with large radii, the figure on a recessed plate in the middle of the top,
-two pill keys (- and +) along the left and right edges of the top, play/pause and next on the
-front, and a band of holes that runs around all four sides: open in front of the speakers and
-as vents at the back, shallow dimples elsewhere. Name engraved at the bottom of the front.
+One colour body with large radii at every edge. The figure stands on a raised plate in the
+middle of the top: a separate cup through a hole in the top, with the NFC board inside right
+under its skin, held from inside by a screwed retainer. Two short pill keys (- and +) sit
+beside it, play/pause and next on the front; all caps are soft cushions that stand out of the
+wall. A band of holes runs round the middle (as much smooth wall above it as below): open in
+front of the speakers and as vents at the back, shallow dimples elsewhere. Name pressed into
+the front below it.
 
 The key caps follow the key test piece (keytest.py): a collar under the wall keeps each cap
-captive, it presses on a 16 mm push button held by a plate behind the wall. Each pill sits on
-two buttons wired in parallel. The speakers (Visaton FRS 5 X) are screwed through their lugs
-to pads on the side walls; a closed cup over each is the chamber. The microphone board hangs
-36 mm under the top, below the NFC reader; four tubes lead from the sound holes down to it.
+captive, it presses on a 16 mm push button held by a plate behind the wall. The speakers
+(Visaton FRS 5 X) are screwed through their lugs to pads on the side walls; a closed cup over
+each is the chamber. The microphone board hangs 36 mm under the top, below the NFC reader;
+four tubes lead from the sound holes down to it.
 
 Walls are described in local frames (see Frame): u and v along the wall, w out of the case,
 the inner face at w = 0 and the outer face at w = thickness.
@@ -18,7 +21,7 @@ the inner face at w = 0 and the outer face at w = thickness.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from manifold3d import CrossSection, Manifold
@@ -70,26 +73,42 @@ from myboxi_case.layout import (
     layout_for,
 )
 
+# Shape: a pillow. Rounded vertical edges (layout.KUSCHEL_R), a large radius at the top edge
+# and at the bottom edge. Both turn into 45° where they meet the top and the bottom face: the
+# body prints upside down on its top, and the bottom edge is the top of the print.
+TOP_R = 34.0
+BOTTOM_R = 26.0
+
 # Keys (keytest.py has the measured button and the cap dimensions).
 KEY_GAP = 0.3  # per side, until the key test says otherwise
-PILL_X = 36.0  # distance of the pill centres from the left and right faces, near the plate
-PILL_PITCH = 28.0  # two buttons under each pill
+PILL = (22.0, 16.0)  # opening of a pill key along x and y: one button under its middle
+PILL_X = 34.0  # distance of the pill centres from the left and right faces, beside the plate
 FRONT_KEYS = (58.0, 102.0)  # x of play/pause and next on the front
-FRONT_KEY_Z = 104.0  # its buttons end below the microphone board
-PROUD = 1.6  # caps stand out of the wall like cushions
-PROUD_EDGE = (1.0, 1.2)  # inset and height of the chamfer round the cap's top (prints on it)
+FRONT_KEY_Z = 114.0  # above the band of holes
+FRONT_ROUND = 20.0  # opening of a front key
+PROUD = {"top": 4.5, "front": 4.0}  # caps stand out of the wall like cushions
+CUSHION = 0.55  # the cushion's flat top is this share of the half width in from its edge
 HOLD = (keytest.COLLAR_T - keytest.POCKET_D) + keytest.RING_H + keytest.HEAD - keytest.PRELOAD
 BUTTON_BODY = (8.0, 22.0)  # radius, length below the holder (with screw terminals; measure)
 NUT_R, NUT_T = 11.0, 4.0  # M16 nut under the holder, turned by hand or with pliers
+PILL_POSTS = ((PILL_X, 64.0), (PILL_X, 96.0))  # holder posts of the left pill; mirrored right
+POST_R = 3.5
 
-BOTTOM_R = 6.0  # rounded bottom edge; the wall follows it inside at 45°, the base sits within
+# Plate for the figure: a cup through a hole in the top, 3 mm proud; the NFC board lies in it
+# right under its skin. A retainer screwed to two bosses holds cup and board from inside.
+PLATE_R = 31.0
+PLATE_GAP = 0.3
+PLATE_SKIN = 1.6
+PLATE_RING = 2.4  # accent ring round the edge of the plate
+FLANGE = (33.0, 2.0)  # radius, thickness under the top
+CUP_IN = 29.9  # inside: the PN532 board's corners reach 29.5
+RETAINER_T = 2.5
+RETAINER_RING = (27.2, 29.4)  # presses the board's corners, clear of the parts under it
+RETAINER_BOSSES = ((80.0, 42.0), (80.0, 118.0))
+RETAINER_BOSS_R = 3.5
 
-# Plate for the figure in the middle of the top.
-PLATE_R = 28.0
-RIM_W = 2.8
-
-# Band of holes around the sides.
-BAND_Z = (31.0, 87.0)
+# Band of holes round the middle: as much smooth wall above it as below.
+BAND_Z = (58.0, 102.0)
 DIMPLE = 1.0
 NAME_DEPTH = 1.0  # the name is pressed into the front, in the body's colour
 VENT = (40.0, 120.0, 60.0)  # back: through holes between these x, above this z
@@ -109,13 +128,7 @@ EAR_T = 2.4
 # Inside.
 MIC_TUBE = (3.8, 1.2, 1.5)  # inner radius, wall, gap above the board (foam ring)
 AMP_HW104 = (21.0, 18.0, 5.0)  # PAM8403 board (HW-104): length, width, height with parts
-AMP_AT = (24.0, 22.0)  # corner of its tray on the base
-PILL_POSTS = (
-    (PILL_X - 13.5, 58.0),
-    (PILL_X - 13.5, 102.0),
-)  # holder posts of the left pill, clear of the
-# cap collar (they merge into the rounded wall up top); mirrored for the right pill
-POST_R = 3.5
+AMP_AT = (24.0, 40.0)  # corner of its tray on the base
 
 
 @dataclass(frozen=True)
@@ -182,44 +195,52 @@ class Key:
 def keys(lay: Layout) -> list[Key]:
     s, y = lay.width, lay.depth / 2
     out: list[Key] = []
-    pw, pl = keytest.PILL[1], keytest.PILL[0]  # 16 wide, 50 long (along y)
+    pl, pw = PILL
     pills: tuple[tuple[str, str, float, Symbol], ...] = (
         ("cap_minus", "Taste Leiser", PILL_X, "minus"),
         ("cap_plus", "Taste Lauter", s - PILL_X, "plus"),
     )
     for key, label, x, sym in pills:
-        opening = rounded_rect(x - pw / 2, y - pl / 2, x + pw / 2, y + pl / 2, pw / 2)
-        heads = ((x, y - PILL_PITCH / 2), (x, y + PILL_PITCH / 2))
-        symbol = patterns.symbol(sym, 7.0).rotate(90).translate((x, y))
+        opening = rounded_rect(x - pl / 2, y - pw / 2, x + pl / 2, y + pw / 2, pw / 2)
+        heads = ((x, y),)
+        symbol = patterns.symbol(sym, 6.0).translate((x, y))
         out.append(Key(key, label, "top", opening, heads, symbol))
     fronts: tuple[tuple[str, str, float, Symbol], ...] = (
         ("cap_play", "Taste Play/Pause", FRONT_KEYS[0], "play_pause"),
         ("cap_next", "Taste Weiter", FRONT_KEYS[1], "next"),
     )
     for key, label, x, sym in fronts:
-        opening = circle(keytest.ROUND / 2, x, FRONT_KEY_Z)
+        opening = circle(FRONT_ROUND / 2, x, FRONT_KEY_Z)
         symbol = patterns.symbol(sym, 6.5).translate((x, FRONT_KEY_Z))
         out.append(Key(key, label, "front", opening, ((x, FRONT_KEY_Z),), symbol))
     return out
 
 
+def cushion(face: CrossSection, w0: float, proud: float, steps: int = 8) -> Manifold:
+    """A soft top on ``face`` from w0 up by ``proud``: a quarter round that ends in a flat top."""
+    half = min(x1 - x0 for x0, x1 in (bounds(face)[0::2], bounds(face)[1::2])) / 2
+    layers: list[Manifold] = []
+    for i in range(steps + 1):
+        a = math.pi / 2 * i / steps
+        inset = half * CUSHION * (1 - math.cos(a))
+        w = w0 + proud * math.sin(a)
+        layers.append(slab(face.offset(-inset), w - 0.01, w))
+    return Manifold.batch_hull(layers)
+
+
 def cap(k: Key, t: float) -> tuple[Manifold, Manifold]:
-    """Cap and its engraved symbol (local frame): a top that stands PROUD out of the wall with
-    a chamfered edge, a collar under the wall, a recess for each button head."""
+    """Cap and its engraved symbol (local frame): a cushion that stands out of the wall, a
+    collar under the wall, a recess for each button head."""
     face = k.opening.offset(-KEY_GAP)
-    inset, edge = PROUD_EDGE
-    top = union([
-        slab(face, 0.0, t + PROUD - edge),
-        Manifold.batch_hull([slab(face, t + PROUD - edge - 0.01, t + PROUD - edge),
-                             slab(face.offset(-inset), t + PROUD - 0.01, t + PROUD)]),
-    ])  # fmt: skip
+    proud = PROUD[k.frame]
+    top = union([slab(face, 0.0, t), cushion(face, t - 0.01, proud)])
     collar = slab(k.opening.offset(keytest.COLLAR_W), -keytest.COLLAR_T, 0.0)
     pockets = [
         cylinder_z(keytest.KNOB_POCKET / 2, u, v, -keytest.COLLAR_T - 1.0,
                    -keytest.COLLAR_T + keytest.POCKET_D)
         for u, v in k.heads
     ]  # fmt: skip
-    inlay = slab(k.symbol, t + PROUD - ENGRAVE, t + PROUD + 0.01) ^ top
+    inlay = slab(k.symbol, t + proud - ENGRAVE, t + proud + 0.01) ^ top
     return union([top, collar]) - union([*pockets, inlay]), inlay
 
 
@@ -280,6 +301,12 @@ def _pattern(kind: Grille) -> tuple[float, CrossSection, float]:
     return 5.5, CrossSection(), 1.5  # lines: rings around the case
 
 
+def _closing(kind: Grille) -> float:
+    """Radius that closes notches in the openings: the material tip between a heart's lobes
+    stays blunt enough for a vertical wall."""
+    return 1.0 if kind == "hearts" else 0.45
+
+
 def band_grid(lay: Layout, kind: Grille) -> list[tuple[float, float]]:
     """Centres (p, z) of the band's openings, p measured along the outer surface around the
     case from the start of the front's flat face. The pitch is stretched a little so that the
@@ -294,7 +321,8 @@ def band_grid(lay: Layout, kind: Grille) -> list[tuple[float, float]]:
         return [(0.0, start + i * pitch) for i in range(n + 1)]
     cols = round(perimeter / pitch)
     pitch = perimeter / cols
-    row_h = _pattern(kind)[0] * math.sqrt(3) / 2
+    # Hearts nest badly in offset rows (a tip between two lobes): they get square rows.
+    row_h = _pattern(kind)[0] * (1.0 if kind == "hearts" else math.sqrt(3) / 2)
     rows = int((z1 - z0 - 2 * r) / row_h)
     zc = (z0 + z1) / 2
     out: list[tuple[float, float]] = []
@@ -368,10 +396,16 @@ def band(lay: Layout, kind: Grille, side: str) -> tuple[CrossSection, CrossSecti
         openings = section_union([i for i in items if (i - vent).is_empty()])
     else:
         openings = CrossSection()
-    # Close sharp notches (a heart's top) that would print as slivers in a vertical wall.
-    openings = openings.offset(0.45).offset(-0.45)
-    dimpled = parts.dimples(section_union(items), openings) - openings.offset(1.0)
-    dimpled = dimpled.offset(0.45).offset(-0.45)
+    # Close sharp notches (a heart's top) that would print as slivers in a vertical wall:
+    # each opening on its own, so neighbours do not merge.
+    c = _closing(kind)
+    openings = section_union([p.offset(c).offset(-c) for p in openings.decompose()])
+    near = openings.offset(1.0)
+    if kind == "lines":
+        dimpled = parts.dimples(section_union(items), openings) - near
+    else:  # whole dimples only: a cut one leaves sharp tips
+        dimpled = section_union([i for i in items if (i ^ near).is_empty()])
+    dimpled = section_union([p.offset(c).offset(-c) for p in dimpled.decompose()])
     kept = [p for p in dimpled.decompose() if p.area() > 3.0 and not p.offset(-0.6).is_empty()]
     return openings, section_union(kept)
 
@@ -396,7 +430,7 @@ def corner_dimples(lay: Layout, kind: Grille) -> Manifold:
                 rings.append(ring ^ quarter)
         return union(rings)
     _, item, _ = _pattern(kind)
-    item = item.offset(0.45).offset(-0.45)
+    item = item.offset(_closing(kind)).offset(-_closing(kind))
     out: list[Manifold] = []
     for p, z in band_grid(lay, kind):
         where, angle = _segment(lay, p)
@@ -409,9 +443,24 @@ def corner_dimples(lay: Layout, kind: Grille) -> Manifold:
 # --- the parts ------------------------------------------------------------------------
 
 
+def _turn(r: float) -> float:
+    """Inset of the face where a rounded edge of radius r with its 45° end meets it."""
+    return 2 * r * (1 - 1 / math.sqrt(2))
+
+
+def pillow(outline: CrossSection, h: float, r_top: float, r_bottom: float) -> Manifold:
+    """Prism from z=0 to h with rounded top and bottom edges, both ending in 45°."""
+    top = rounded_prism(outline, h, r_top)
+    bottom = rounded_prism(outline, h, r_bottom).mirror((0, 0, 1)).translate((0, 0, h))
+    return top ^ bottom
+
+
+BASE_INSET = WALL + _turn(BOTTOM_R)  # the bottom opening, where the base sits
+
+
 def _columns(lay: Layout) -> list[tuple[float, float]]:
-    """Screw columns in the four rounded corners, far enough in for the base's screws."""
-    k = (KUSCHEL_R - WALL - BOTTOM_R - 4.2) / math.sqrt(2)
+    """Screw columns in the four corners, inside the base's outline with room for the screws."""
+    k = (KUSCHEL_R - BASE_INSET - 4.2) / math.sqrt(2)
     c = KUSCHEL_R - k
     s = lay.width
     return [(c, c), (s - c, c), (c, s - c), (s - c, s - c)]
@@ -439,11 +488,15 @@ def body(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> parts.Shape:
     top_in = h - tt
     tol = cfg.tolerance
     outline = profile(s, s, KUSCHEL_R, KUSCHEL_R)
-    outer = rounded_prism(outline, h, KUSCHEL_R, BOTTOM_R)
-    upper = rounded_prism(outline.offset(-WALL), top_in - BOTTOM_R, KUSCHEL_R - WALL)
-    mouth = prism(outline.offset(-WALL - BOTTOM_R - 1.0), -1.01, -1.0)
-    cavity = Manifold.batch_hull([upper.translate((0, 0, BOTTOM_R)), mouth])
-    shell = outer - cavity
+    outer = pillow(outline, h, TOP_R, BOTTOM_R)
+    # Inside, the walls follow the outside; the 45° part at the bottom lies WALL away from the
+    # outer one, and below it the wall drops straight to the opening for the base.
+    z0 = WALL * (math.sqrt(2) - 1)
+    inner = outline.offset(-WALL)
+    upper = rounded_prism(inner, top_in, TOP_R - WALL)
+    lower = rounded_prism(inner, h, BOTTOM_R).mirror((0, 0, 1)).translate((0, 0, h + z0))
+    mouth = prism(outline.offset(-BASE_INSET), -1.0, z0 + 0.01)
+    shell = outer - union([upper ^ lower, mouth])
 
     m3 = g.pilot(parts.PILOT_M3)
     m25 = g.pilot(parts.PILOT_M25)
@@ -454,6 +507,15 @@ def body(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> parts.Shape:
     # Corner columns for the base.
     for x, y in _columns(lay):
         features.append(cylinder_z(COLUMN_R, x, y, BASE, top_in + 0.01))
+        # A rib out to the corner keeps the free-standing column straight.
+        cx = 0.0 if x < s / 2 else s
+        cy = 0.0 if y < s / 2 else s
+        features.append(
+            Manifold.batch_hull(
+                [cylinder_z(1.0, x, y, BASE, top_in + 0.01),
+                 cylinder_z(1.0, (x + 3 * cx) / 4, (y + 3 * cy) / 4, BASE, top_in + 0.01)]
+            )
+        )  # fmt: skip
         pilots.append(cylinder_z(m3, x, y, BASE - 1.0, BASE + 14.0))
 
     # Keys: openings, holder posts.
@@ -475,8 +537,14 @@ def body(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> parts.Shape:
             end = -0.5 if k.frame == "top" else f.thickness - 1.0
             pilots.append(f.place(cylinder_z(m3, u, v, -HOLD - 1.0, end)))
 
-    # NFC reader and microphone board under the top, sound tubes down to the microphones.
-    features += [parts.pn532_frame(g, tol), *parts.mic_frame(g)]
+    # Hole for the plate (the NFC reader lies in it), bosses for its retainer; the microphone
+    # board under the top, sound tubes down to the microphones.
+    fx, fy = lay.figure
+    holes.append(cylinder_z(PLATE_R + PLATE_GAP, fx, fy, top_in - 1.0, h + 1.0))
+    for bx, by in RETAINER_BOSSES:
+        features.append(cylinder_z(RETAINER_BOSS_R, bx, by, top_in - FLANGE[1], top_in + 0.01))
+        pilots.append(cylinder_z(m25, bx, by, top_in - FLANGE[1] - 1.0, h - 1.0))
+    features += parts.mic_frame(g)
     mx, my = lay.mic or (s / 2, s / 2)
     tube_r, tube_wall, tube_gap = MIC_TUBE
     tube_z = top_in - lay.mic_gap + tube_gap
@@ -505,6 +573,8 @@ def body(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> parts.Shape:
                 [cylinder_z(BOSS_R, u, v, -BOSS_H, 0.01),
                  box(u - BOSS_R, v - BOSS_R, -0.01, u + BOSS_R, v + BOSS_R + BOSS_H, 0.01)]
             )  # fmt: skip
+            # The 45° foot of the lower bosses must not reach into the chamber's rim.
+            boss -= cylinder_z(CHAMBER_R + CHAMBER_WALL + 0.3, su, sv, -BOSS_H - 1.0, 0.02)
             features.append(f.place(boss))
             pilots.append(f.place(cylinder_z(m25, u, v, -BOSS_H - 1.0, f.thickness - 1.0)))
 
@@ -526,24 +596,53 @@ def body(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> parts.Shape:
     dimples.append(corner_dimples(lay, cfg.grille))
     shell -= union([*holes, *dimples])
 
-    # Plate for the figure: a field in the front's colour with a ring in the accent colour,
-    # both flush with the top (they print as the first layers). The name is pressed into the
-    # front in the body's colour.
-    fx, fy = lay.figure
-    if lay.figure_recess > 0:
-        shell -= cylinder_z(PLATE_R, fx, fy, h - lay.figure_recess, h + 1.0)
+    # The name is pressed into the front, in the body's colour.
     if cfg.name:
         nx0, nz0, nx1, nz1 = lay.name_box
         label = text.fitted(cfg.name, nx1 - nx0, (nz1 - nz0) * 0.8, 5.0)
         _, ly0, _, ly1 = bounds(label)
         label = label.translate(((nx0 + nx1) / 2, (nz0 + nz1) / 2 - (ly0 + ly1) / 2))
         shell -= fr["front"].place(slab(label, WALL - NAME_DEPTH, WALL + 1.0))
-    rim = circle(PLATE_R + RIM_W, fx, fy) - circle(PLATE_R, fx, fy)
-    inlay = prism(rim, h - ENGRAVE, h + 0.01) ^ shell
-    if cfg.colors != "multi":
-        return parts.Shape(shell - inlay, inlay)
-    panel = cylinder_z(PLATE_R, fx, fy, h - ENGRAVE, h + 0.01) ^ shell
-    return parts.Shape(shell - inlay - panel, inlay, panel)
+    return parts.Shape(shell, Manifold())
+
+
+def plate(lay: Layout) -> tuple[Manifold, Manifold]:
+    """The raised plate the figure stands on and its accent ring: a cup through the top with a
+    flange under it, the NFC board inside right under its skin."""
+    fx, fy = lay.figure
+    top_in = lay.height - lay.top_t
+    z1 = lay.height - lay.figure_recess
+    flange_r, flange_t = FLANGE
+    solid = union([
+        cylinder_z(PLATE_R, fx, fy, top_in - 0.01, z1),
+        cylinder_z(flange_r, fx, fy, top_in - flange_t, top_in),
+    ])  # fmt: skip
+    solid -= cylinder_z(CUP_IN, fx, fy, top_in - flange_t - 1.0, z1 - PLATE_SKIN)
+    ring = circle(PLATE_R, fx, fy) - circle(PLATE_R - PLATE_RING, fx, fy)
+    inlay = prism(ring, z1 - ENGRAVE, z1 + 0.01) ^ solid
+    return solid - inlay, inlay
+
+
+def retainer(lay: Layout, tol: float) -> Manifold:
+    """Screwed to two bosses under the top: holds the plate's flange and presses the NFC board
+    into the plate with a ring on its corners. The board's parts and wires pass the middle."""
+    fx, fy = lay.figure
+    top_in = lay.height - lay.top_t
+    z1 = top_in - FLANGE[1]
+    outline = CrossSection.batch_hull(
+        [circle(FLANGE[0], fx, fy), *[circle(RETAINER_BOSS_R + 1.0, x, y)
+                                      for x, y in RETAINER_BOSSES]]
+    )  # fmt: skip
+    w, d = components.PN532
+    window = rect(fx - w / 2 + 1.5, fy - d / 2 + 1.5, fx + w / 2 - 1.5, fy + d / 2 - 1.5)
+    base_ = prism(outline - window, z1 - RETAINER_T, z1)
+    board_bottom = top_in + lay.nfc_lift - components.PCB
+    r0, r1 = RETAINER_RING
+    ring = cylinder_z(r1 - tol, fx, fy, z1 - 0.01, board_bottom) - cylinder_z(
+        r0, fx, fy, z1 - 1.0, board_bottom + 1.0
+    )
+    screws = [cylinder_z(1.45, x, y, z1 - RETAINER_T - 1.0, z1 + 1.0) for x, y in RETAINER_BOSSES]
+    return union([base_, ring]) - union(screws)
 
 
 def chamber(lay: Layout, side: str) -> Manifold:
@@ -605,7 +704,7 @@ def holder_piece(lay: Layout, k: Key) -> Manifold:
 def base(cfg: CaseConfig, lay: Layout, g: parts.Geometry) -> Manifold:
     tol = cfg.tolerance
     s = lay.width
-    footprint = profile(s, s, KUSCHEL_R, KUSCHEL_R).offset(-WALL - BOTTOM_R - tol)
+    footprint = profile(s, s, KUSCHEL_R, KUSCHEL_R).offset(-BASE_INSET - tol)
     solids = [prism(footprint, 0.0, BASE)]
     cuts: list[Manifold] = []
     for x, y in _columns(lay):
@@ -689,31 +788,34 @@ def build_model(cfg: CaseConfig) -> CaseModel:
     def piece(
         key: str, label: str, solid: Manifold, color: str, tool: int,
         rotation: tuple[float, float, float], explode: tuple[float, float, float],
-        inlay: Manifold | None = None, panel: Manifold | None = None,
+        inlay: Manifold | None = None,
     ) -> Piece:  # fmt: skip
         if multi and inlay is not None and not inlay.is_empty():
-            return Piece(
-                key, label, solid, color, tool, rotation, explode, inlay, accent_c,
-                panel=panel if panel is not None else Manifold(), panel_color=front_c,
-            )  # fmt: skip
+            return Piece(key, label, solid, color, tool, rotation, explode, inlay, accent_c)
         # Single colour: the engraving stays empty, readable by its shadow.
         return Piece(key, label, solid, color, tool, rotation, explode)
 
     shape = body(cfg, lay, g)
     pieces = [
-        piece("body", "Korpus", shape.solid, body_c, TOOL_BODY, (180, 0, 0), (0, 0, 1),
-              shape.inlay, shape.panel),
+        piece("body", "Korpus", shape.solid, body_c, TOOL_BODY, (180, 0, 0), (0, 0, 1)),
         piece("base", "Boden", base(cfg, lay, g), body_c, TOOL_BODY, (0, 0, 0), (0, 0, -1)),
     ]  # fmt: skip
     cap_c, cap_tool = (front_c, TOOL_FRONT) if multi else (body_c, TOOL_BODY)
+    disc, ring = plate(lay)
+    pieces += [
+        piece("plate", "Teller", disc, cap_c, cap_tool, (180, 0, 0), (0, 0, 1.3), ring),
+        piece("nfc_holder", "Halter NFC-Modul", retainer(lay, cfg.tolerance), body_c, TOOL_BODY,
+              (0, 0, 0), (0, 0, 0.5)),
+    ]  # fmt: skip
     fr = frames(lay)
     for k in keys(lay):
         f = fr[k.frame]
         solid, inlay = cap(k, f.thickness)
+        # Printed standing on the collar, the cushion up.
         if k.frame == "top":
-            rotation, explode = (180.0, 0.0, 0.0), (0.0, 0.0, 1.6)
+            rotation, explode = (0.0, 0.0, 0.0), (0.0, 0.0, 1.6)
         else:
-            rotation, explode = (90.0, 0.0, 0.0), (0.0, -1.6, 0.0)
+            rotation, explode = (-90.0, 0.0, 0.0), (0.0, -1.6, 0.0)
         pieces.append(
             piece(k.key, k.label, f.place(solid), cap_c, cap_tool, rotation, explode,
                   f.place(inlay))
@@ -747,7 +849,7 @@ def build_model(cfg: CaseConfig) -> CaseModel:
 
     comps: list[Component] = [
         *components.board(lay, "pi4"),
-        components.pn532(lay),
+        replace(components.pn532(lay), mounts=("plate", "nfc_holder")),
         *components.mic_board(lay),
         *buttons(lay),
         *speakers(lay),

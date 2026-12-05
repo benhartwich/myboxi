@@ -200,7 +200,7 @@ def _check_nfc(model: CaseModel) -> list[Issue]:
     fx, fy = lay.figure
     w, d = PN532
     surface = lay.height - lay.figure_recess  # where the figure stands
-    antenna = lay.height - lay.top_t - PCB
+    antenna = lay.height - lay.top_t + lay.nfc_lift - PCB
     if surface - antenna > 4.0:
         return [Issue("nfc_depth", "body", f"antenna {surface - antenna:.1f} mm below the figure")]
     zone = box(

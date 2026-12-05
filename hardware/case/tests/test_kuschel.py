@@ -57,14 +57,33 @@ def test_caps_move_freely_but_are_captive(model: CaseModel, key: str) -> None:
     assert (moved(-0.5) ^ whole).volume() > 1.0  # pulled out: the collar stops it
 
 
-def test_each_pill_sits_on_two_buttons(model: CaseModel) -> None:
+def test_each_key_sits_on_one_button(model: CaseModel) -> None:
     buttons = [c for c in model.components if c.key.startswith("button_")]
     assert sorted(c.key for c in buttons) == [
         "button_minus", "button_next", "button_play", "button_plus",
     ]  # fmt: skip
     for c in buttons:
-        n = len(c.solid.decompose())
-        assert n == (2 if c.key in ("button_minus", "button_plus") else 1)
+        assert len(c.solid.decompose()) == 1
+
+
+def test_printed_parts_do_not_overlap(model: CaseModel) -> None:
+    solids = {p.key: p.solid + p.inlay for p in model.pieces}
+    keys = sorted(solids)
+    for i, a in enumerate(keys):
+        for b in keys[i + 1 :]:
+            assert (solids[a] ^ solids[b]).volume() < 0.01, (a, b)
+
+
+def test_nfc_board_lies_in_the_raised_plate(model: CaseModel) -> None:
+    lay = model.layout
+    plate = model.piece("plate").solid
+    nfc = next(c for c in model.components if c.key == "nfc")
+    _, _, _, _, _, top = bbox(plate)
+    _, _, _, _, _, board_top = bbox(nfc.solid)
+    assert top == pytest.approx(lay.height + 3.0)
+    assert top - board_top == pytest.approx(1.6)  # the plate's skin
+    assert (nfc.solid ^ plate).volume() < 0.01
+    assert (nfc.solid ^ model.piece("nfc_holder").solid).volume() < 0.01
 
 
 def test_readme_names_the_parts(model: CaseModel) -> None:
@@ -73,4 +92,4 @@ def test_readme_names_the_parts(model: CaseModel) -> None:
     assert "Kuschelwürfel" in readme
     assert "PAM8403" in readme
     assert "Fuzzy Skin" in readme
-    assert "6 Drucktaster 16 mm" in readme
+    assert "4 Drucktaster 16 mm" in readme

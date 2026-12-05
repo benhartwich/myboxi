@@ -564,9 +564,9 @@ def _kuschel_readme(model: CaseModel, colour: Callable[[Role], str]) -> list[str
     multi = cfg.colors == "multi"
     fixing = "; Gewindeeinsätze M3 und M2,5" if cfg.fastening == "insert" else ", selbstschneidend"
     lines = [
-        "  Alle Teile liegen schon richtig auf der Platte: den Korpus mit der Oberseite nach",
-        "  unten, die Tastenkappen mit der Sichtseite nach unten, die Lautsprecherkammern mit",
-        "  der offenen Seite nach oben.",
+        "  Alle Teile liegen schon richtig auf der Platte: den Korpus und den Teller mit der",
+        "  Oberseite nach unten, die Tastenkappen auf ihrem Kragen (das Polster oben), die",
+        "  Lautsprecherkammern mit der offenen Seite nach oben. Keine Stützen nötig.",
         "  Fuzzy Skin (Stoff-Optik): nur für den Korpus einschalten, Modus „Kontur“ (nur",
         "  Außenwände), z. B. Dicke 0,3 mm, Punktabstand 0,8 mm. Kappen und Teller bleiben",
         "  glatt. Ohne Fuzzy Skin sieht der Würfel glatt und matt aus. Der Name ist in den",
@@ -578,9 +578,11 @@ def _kuschel_readme(model: CaseModel, colour: Callable[[Role], str]) -> list[str
             "",
             "MEHRFARBIG (z. B. Snapmaker U1, Orca/Snapmaker Orca)",
             f"  Snapmaker U1: die Dateien in {U1_FOLDER}/ in Snapmaker Orca öffnen.",
-            f"    Kopf 1: Korpus, Boden, Tastenhalter, Lautsprecherkammern – {colour('body')}",
+            "    Kopf 1: Korpus, Boden, Tastenhalter, Halter NFC-Modul, Lautsprecherkammern – "
+            + colour("body"),
             f"    Kopf 2: Tastenkappen und Teller – {colour('front')}",
-            "    Kopf 3: Einlagen (Symbole, Tellerrand) und Figurensockel – " + colour("accent"),
+            "    Kopf 3: Einlagen (Symbole, Ring am Teller) und Figurensockel – "
+            + colour("accent"),
             "  Ohne Mehrfarbdrucker: Einlagen-Teile löschen, die Gravur bleibt sichtbar.",
         ]
     lines += [
@@ -592,10 +594,11 @@ def _kuschel_readme(model: CaseModel, colour: Callable[[Role], str]) -> list[str
         "  Mikrofon-Platine reSpeaker XVF3800 (USB, Ø 100 mm) als Soundkarte",
         "  Verstärker PAM8403, kleine Platine HW-104 (etwa 21 x 18 mm, wird angelötet)",
         "  Klinkenkabel 3,5 mm (ein Ende abschneiden), abgewinkeltes USB-C-Kabel",
-        "  6 Drucktaster 16 mm (Bauart R13-507): je 2 unter den Tasten - und +",
+        "  4 Drucktaster 16 mm (Bauart R13-507)",
         "  USB-C-Einbaubuchse rund (Gewinde M20) mit Kabel zum Pi",
         "  Schrauben M3: 4 x 10 (Boden), 6 x 8 (Tastenhalter), 4 x 8 (Lautsprecher)",
-        "  Schrauben M2,5: 8 x 8 (Lautsprecherkammern), 4 x 6 (Pi)" + fixing,
+        "  Schrauben M2,5: 8 x 8 (Lautsprecherkammern), 4 x 6 (Pi), 2 x 6 (Halter NFC-Modul)"
+        + fixing,
         "  Moosgummi 1-2 mm (Dichtung unter den Lautsprechern, Ringe für die Mikrofone),",
         "  etwas Füllwatte, Heißkleber",
         "",
@@ -603,10 +606,11 @@ def _kuschel_readme(model: CaseModel, colour: Callable[[Role], str]) -> list[str
         "  1. Tastenkappen von innen in ihre Öffnungen legen. Der Kragen hält sie fest, sie",
         "     lassen sich von außen nicht herausziehen.",
         "  2. Taster in die Tastenhalter stecken (Ring oben, Mutter unten) und die Halter mit",
-        "     M3 x 8 an die Pfosten schrauben. Unter - und + sitzen je zwei Taster: parallel",
-        "     an denselben Pin anschließen. Klemmt eine Taste oder löst sie von selbst aus,",
+        "     M3 x 8 an die Pfosten schrauben. Klemmt eine Taste oder löst sie von selbst aus,",
         "     dünne Scheiben unter den Halter legen (siehe Tasten-Teststück).",
-        "  3. NFC-Modul in den Rahmen unter dem Teller drücken (rastet ein).",
+        "  3. Teller von innen in sein Loch setzen, NFC-Modul mit der Antenne nach oben hinein",
+        "     legen (Stecker zur Mitte), den Halter darüber und mit 2 Schrauben M2,5 x 6",
+        "     festschrauben. Er drückt Modul und Teller an.",
         "  4. Mikrofon-Platine mit der Logo-Seite nach oben und den Buchsen nach hinten",
         "     zwischen die drei Haken drücken. Vorher auf jedes Mikrofon einen Moosgummi-Ring",
         "     legen, damit die Röhrchen von oben dicht aufliegen.",

@@ -146,7 +146,7 @@ def board(layout: Layout, board_key: Board) -> list[Component]:
 def pn532(layout: Layout) -> Component:
     fx, fy = layout.figure
     w, d = PN532
-    top = layout.height - layout.top_t
+    top = layout.height - layout.top_t + layout.nfc_lift
     board = box(fx - w / 2, fy - d / 2, top - PCB, fx + w / 2, fy + d / 2, top)
     # Parts and header wiring below the board keep clear of its corners (snap lips there).
     below = box(
