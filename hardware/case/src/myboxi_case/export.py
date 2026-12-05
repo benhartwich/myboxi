@@ -227,7 +227,7 @@ def _threemf_plate(
         '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
         'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
     )
-    return _zip(
+    return zip_bytes(
         [
             ("[Content_Types].xml", content_types),
             ("_rels/.rels", rels),
@@ -239,7 +239,7 @@ def _threemf_plate(
     )  # fmt: skip
 
 
-def _zip(entries: Iterable[tuple[str, str | bytes]]) -> bytes:
+def zip_bytes(entries: Iterable[tuple[str, str | bytes]]) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for name, data in entries:
@@ -515,7 +515,7 @@ def _stereo_readme(model: CaseModel) -> list[str]:
         "  USB-Stromanschluss (Platz bis 45 x 26 x 22 mm)",
         "  Abgewinkeltes USB-C-Kabel (Mikrofon zum Pi) und abgewinkeltes Klinkenkabel",
         "  4 Arcade-Taster 24 mm (mit fertig gecrimpten Kabeln)",
-        "  USB-C-Einbaubuchse rund (Gewinde M22) mit Kabel zum Pi",
+        "  USB-C-Einbaubuchse rund (Gewinde M20) mit Kabel zum Pi",
         "  4 Schrauben M3 x 10 (Boden), 8 Schrauben M2,5 x 8 (Lautsprecherkammern),",
         "  4 Schrauben M2,5 x 6 (Pi)"
         + ("; Gewindeeinsätze M3 und M2,5" if cfg.fastening == "insert" else ", selbstschneidend"),
@@ -532,7 +532,7 @@ def _stereo_readme(model: CaseModel) -> list[str]:
         "     zwischen die drei Haken unter der Oberseite drücken (rastet ein). Die",
         "     Mikrofone liegen dann unter den vier Lochgruppen.",
         "  4. Taster oben einsetzen und verschrauben, USB-C-Buchse hinten einschrauben.",
-        "     Passt das Gewinde nicht durch das Loch (22 mm), mit einem Stufenbohrer",
+        "     Passt das Gewinde nicht durch das Loch (20 mm), mit einem Stufenbohrer",
         "     aufbohren.",
         "  5. Pi auf den Boden schrauben, den Verstärker mit Kabelbindern oder",
         "     doppelseitigem Klebeband auf die Fläche vorn rechts setzen.",
@@ -581,4 +581,4 @@ def bundle_zip(model: CaseModel, url: str | None = None) -> bytes:
     entries.append(("konfiguration.json", json.dumps(config, indent=2, ensure_ascii=False) + "\n"))
     files = [name for name, _ in entries]
     entries.insert(0, ("LIESMICH.txt", _readme(model, files, url)))
-    return _zip(entries)
+    return zip_bytes(entries)
