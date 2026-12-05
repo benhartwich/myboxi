@@ -1,13 +1,13 @@
 """Key test piece: printed key caps over 16 mm panel push buttons (docs/gehaeuse.md).
 
 A piece of top wall with one pill key (two buttons wired in parallel) and three round keys,
-the caps in three gap sizes, a holder plate for the buttons and shims to set the height.
+the caps in three gap sizes, a holder plate for the buttons and shims for fine adjustment.
 It answers before the cube redesign: does a cap held captive by its collar click well, does
 it stick, and which gap suits the printer.
 
 Assembly frame: the outer face of the wall is the top (z = WALL_T), the inside is below z = 0.
-The head of the R13-507 style buttons is not measured yet (thread and ring are): the shims
-take up the unknown height of the button head.
+Button dimensions are measured on the bought R13-507 style buttons; thin shims under the
+posts take up print tolerances.
 """
 
 from __future__ import annotations
@@ -31,11 +31,13 @@ WALL_T = 3.0  # like the case wall; the cap top is flush with the outer face
 PLATE = (146.0, 56.0)  # wall piece and holder plate, x and y
 PLATE_R = 6.0
 
-# 16 mm panel push button (R13-507 type): thread Ø 15.5 and ring Ø 19 measured, rest typical.
+# 16 mm panel push button (R13-507 type), measured.
 BUTTON_HOLE = 16.0  # thread measured Ø 15.5
 RING_D = 19.0  # measured; sits on the holder plate
-KNOB_POCKET = 15.0  # recess under the cap that centres it on the button head (head Ø ~13)
-HEAD_MIN = 6.0  # assumed lowest height of the head above the panel; shims add the rest
+HEAD_D = 13.0
+KNOB_POCKET = HEAD_D + 1.0  # recess under the cap that centres it on the head
+HEAD = 6.0  # height of the head above the ring
+TRAVEL = 1.5  # pressed, the head stands 4.5 above the ring
 
 PILL = (50.0, 16.0)  # opening, length and width
 PILL_PITCH = 25.0  # two buttons under each pill: nut and spanner need Ø 24
@@ -52,7 +54,7 @@ POST_R = 4.5
 POST_INSET = 7.0
 PILOT_R = 1.25  # self-tapping M3
 SCREW_R = 1.7
-SHIMS = (0.5, 1.0, 2.0, 4.0)  # four of each, one stack per post
+SHIMS = (0.5, 1.0)  # four of each, one stack per post
 SHIM_R = (4.0, 1.7)
 
 PILL_X = 35.0
@@ -76,8 +78,8 @@ class KeyPart:
 
 
 def holder_top() -> float:
-    """Top of the holder plate without shims: the lowest head still lifts the cap by PRELOAD."""
-    return -(COLLAR_T - POCKET_D) - HEAD_MIN + PRELOAD
+    """Top of the holder plate without shims: the head lifts the cap by PRELOAD."""
+    return -(COLLAR_T - POCKET_D) - HEAD + PRELOAD
 
 
 def button_points() -> list[tuple[float, float]]:
@@ -160,7 +162,7 @@ def buttons() -> Manifold:
     for x, y in button_points():
         out += [
             cylinder_z(RING_D / 2, x, y, z, z + 2.0),
-            cylinder_z(6.5, x, y, z + 2.0, z + HEAD_MIN),
+            cylinder_z(HEAD_D / 2, x, y, z + 2.0, z + HEAD),
             cylinder_z(BUTTON_HOLE / 2 - 0.3, x, y, z - 22.0, z),
         ]
     return union(out)
@@ -215,9 +217,9 @@ Teile
 - pille-02/-03/-04.stl, rund-02/-03/-04.stl: Kappen mit 0,2 / 0,3 / 0,4 mm Spalt
   je Seite. Erkennbar an 2, 3 oder 4 Punkten unten. Oberseite liegt auf dem Bett.
 - halteplatte.stl: hält die Taster (Mutter von unten).
-- scheibe-*.stl: je 4 Distanzscheiben 0,5 / 1 / 2 / 4 mm.
+- scheibe-*.stl: je 4 Distanzscheiben 0,5 und 1 mm, zum Feinjustieren.
 
-Dazu: 5 Taster 16 mm, 4 Schrauben M3 × 16 (selbstschneidend, oder M3 in den
+Dazu: 5 Taster 16 mm, 4 Schrauben M3 × 12 (selbstschneidend, oder M3 in den
 Pfosten vorbohren), Litzen. Die beiden Taster unter der Pille parallel anschließen.
 
 Zusammenbau

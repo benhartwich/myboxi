@@ -107,7 +107,7 @@ Diese Teile gibt es in vielen Varianten. Der Generator geht von den folgenden Ma
 
 | Teil | Annahme |
 |---|---|
-| Taster 16 mm | Loch 16,2 mm, Mutter und Schlüssel brauchen Ø 24 mm, Körper 30 mm tief |
+| Taster 16 mm | Loch 16,2 mm, Mutter und Schlüssel brauchen Ø 24 mm, Körper 30 mm tief (gemessen an R13-507: Gewinde Ø 15,5, Ring Ø 19, Knopf Ø 13 × 6 mm, Hub 1,5 mm) |
 | USB-C-Buchse | Stecker bis 12,4 × 6,6 mm, Schrauben ± 12 mm von der Mitte |
 | Lautsprecher | Rand 3 mm dick, Korb bis 22 mm tief |
 | Powerbank | 93 × 61 × 23 mm |
@@ -123,7 +123,7 @@ uv run myboxi-case keytest --out tasten-test.png    # Vorschau
 
 Es besteht aus einem Stück Oberseite mit einer Pillentaste und drei runden Tasten. Die Kappen gibt es mit 0,2, 0,3 und 0,4 mm Spalt je Seite, erkennbar an 2, 3 oder 4 Punkten auf der Unterseite. Unter jeder Kappe liegt innen ein Kragen, der größer ist als die Öffnung. So kann ein Kind die Kappe nicht herausziehen. Die Kappe drückt auf den Knopf eines 16-mm-Tasters (Bauart R13-507). Unter der Pille sitzen zwei Taster, die parallel an denselben GPIO angeschlossen werden. Deshalb löst sie überall aus, wo man drückt, auch am Ende.
 
-Die Taster stecken in einer Halteplatte, die mit M3-Schrauben an vier Pfosten befestigt wird. Wie hoch der Knopf über den Kragen ragt, ist noch nicht gemessen. Der Generator nimmt die niedrigste übliche Höhe an (6 mm). Steht der Knopf höher, werden Distanzscheiben (0,5 / 1 / 2 / 4 mm) unter die Pfosten gelegt, bis die Kappe gerade nicht mehr klappert. Spalt und Scheibenhöhe aus dem Test werden dann in das Würfel-Gehäuse übernommen.
+Die Taster stecken in einer Halteplatte, die mit M3-Schrauben an vier Pfosten befestigt wird. Gemessen an den gekauften Tastern: Gewinde Ø 15,5 mm, Ring Ø 19 mm, Knopf Ø 13 mm und 6 mm über dem Ring, Hub 1,5 mm. Die Kappe liegt mit 0,3 mm Vorspannung auf dem Knopf. Für Drucktoleranzen gibt es Distanzscheiben (0,5 und 1 mm) unter den Pfosten. Spalt und Scheibenhöhe aus dem Test werden dann in das Würfel-Gehäuse übernommen.
 
 **Spiel für Passungen** (Vorgabe 0,2 mm) passt für die meisten Drucker. Sitzt die Front zu stramm in den Schienen, 0,25 oder 0,3 wählen.
 

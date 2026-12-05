@@ -24,7 +24,7 @@ def test_cap_moves_freely_but_is_captive(kind: str, gap: float) -> None:
     wall = keytest.wall()
     assert (cap ^ wall).volume() < 1e-6  # no overlap at rest
     # Pressed by the button's travel it still clears the wall; pulled out, the collar stops it.
-    assert (cap.translate((0, 0, -2.0)) ^ wall).volume() < 1e-6
+    assert (cap.translate((0, 0, -keytest.TRAVEL)) ^ wall).volume() < 1e-6
     assert (cap.translate((0, 0, 0.5)) ^ wall).volume() > 1.0
     assert bbox(cap)[5] == pytest.approx(keytest.WALL_T)  # flush with the outer face
 
@@ -35,6 +35,13 @@ def test_holder_has_a_hole_per_button() -> None:
     for x, y in keytest.button_points():
         probe = keytest.cylinder_z(keytest.BUTTON_HOLE / 2 - 0.1, x, y, z - 0.1, z + 0.1)
         assert (probe ^ holder).volume() < 1e-6
+
+
+def test_pressed_collar_clears_the_button_ring() -> None:
+    # Ring of the button is about 2 mm high (stand-in); the pressed cap must stay above it.
+    ring_top = keytest.holder_top() + 2.0
+    collar_bottom = -keytest.COLLAR_T - keytest.TRAVEL
+    assert collar_bottom > ring_top + 0.5
 
 
 def test_posts_reach_the_holder() -> None:
