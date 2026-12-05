@@ -9,7 +9,7 @@ import io
 import json
 import struct
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from xml.sax.saxutils import escape, quoteattr
 
@@ -259,6 +259,7 @@ FORM_LABELS: dict[str, str] = {
     "bunny": "Hase",
     "frog": "Frosch",
     "stereo": "Stereo-Radio",
+    "kuschel": "Kuschelwürfel",
 }
 
 
@@ -422,6 +423,8 @@ def _readme(model: CaseModel, files: list[str], url: str | None) -> str:
         "  unten, die Front mit der Sichtseite nach unten.",
         "  Figurensockel: Druckpause bei 2,2 mm, NFC-Tag (25 mm, NTAG213) einlegen, weiter.",
     ]
+    if cfg.form == "kuschel":
+        return "\n".join(lines[:-3] + _kuschel_readme(model, colour)) + "\n"
     if multi:
         lines += [
             "",
@@ -554,6 +557,83 @@ def _stereo_readme(model: CaseModel) -> list[str]:
         "",
         f"Generator {GENERATOR_VERSION} · Konfiguration {cfg.digest()[:12]}",
     ]
+
+
+def _kuschel_readme(model: CaseModel, colour: Callable[[Role], str]) -> list[str]:
+    cfg = model.config
+    multi = cfg.colors == "multi"
+    fixing = "; Gewindeeinsätze M3 und M2,5" if cfg.fastening == "insert" else ", selbstschneidend"
+    lines = [
+        "  Alle Teile liegen schon richtig auf der Platte: den Korpus mit der Oberseite nach",
+        "  unten, die Tastenkappen mit der Sichtseite nach unten, die Lautsprecherkammern mit",
+        "  der offenen Seite nach oben.",
+        "  Fuzzy Skin (Stoff-Optik): nur für den Korpus einschalten, Modus „Kontur“ (nur",
+        "  Außenwände), z. B. Dicke 0,3 mm, Punktabstand 0,8 mm. Kappen und Teller bleiben",
+        "  glatt. Ohne Fuzzy Skin sieht der Würfel glatt und matt aus. Der Name ist in den",
+        "  Korpus eingeprägt (Korpusfarbe); bei Fuzzy Skin wird er etwas weicher.",
+        "  Figurensockel: Druckpause bei 2,2 mm, NFC-Tag (25 mm, NTAG213) einlegen, weiter.",
+    ]
+    if multi:
+        lines += [
+            "",
+            "MEHRFARBIG (z. B. Snapmaker U1, Orca/Snapmaker Orca)",
+            f"  Snapmaker U1: die Dateien in {U1_FOLDER}/ in Snapmaker Orca öffnen.",
+            f"    Kopf 1: Korpus, Boden, Tastenhalter, Lautsprecherkammern – {colour('body')}",
+            f"    Kopf 2: Tastenkappen und Teller – {colour('front')}",
+            "    Kopf 3: Einlagen (Symbole, Tellerrand) und Figurensockel – " + colour("accent"),
+            "  Ohne Mehrfarbdrucker: Einlagen-Teile löschen, die Gravur bleibt sichtbar.",
+        ]
+    lines += [
+        "",
+        "STÜCKLISTE",
+        f"  {BOM['pi4']}",
+        "  NFC-Modul PN532 V3 (I2C), NFC-Tags NTAG213/215",
+        "  2 Lautsprecher Visaton FRS 5 X (8 Ohm)",
+        "  Mikrofon-Platine reSpeaker XVF3800 (USB, Ø 100 mm) als Soundkarte",
+        "  Verstärker PAM8403, kleine Platine HW-104 (etwa 21 x 18 mm, wird angelötet)",
+        "  Klinkenkabel 3,5 mm (ein Ende abschneiden), abgewinkeltes USB-C-Kabel",
+        "  6 Drucktaster 16 mm (Bauart R13-507): je 2 unter den Tasten - und +",
+        "  USB-C-Einbaubuchse rund (Gewinde M20) mit Kabel zum Pi",
+        "  Schrauben M3: 4 x 10 (Boden), 6 x 8 (Tastenhalter), 4 x 8 (Lautsprecher)",
+        "  Schrauben M2,5: 8 x 8 (Lautsprecherkammern), 4 x 6 (Pi)" + fixing,
+        "  Moosgummi 1-2 mm (Dichtung unter den Lautsprechern, Ringe für die Mikrofone),",
+        "  etwas Füllwatte, Heißkleber",
+        "",
+        "ZUSAMMENBAU (alles von unten, der Korpus liegt kopfüber)",
+        "  1. Tastenkappen von innen in ihre Öffnungen legen. Der Kragen hält sie fest, sie",
+        "     lassen sich von außen nicht herausziehen.",
+        "  2. Taster in die Tastenhalter stecken (Ring oben, Mutter unten) und die Halter mit",
+        "     M3 x 8 an die Pfosten schrauben. Unter - und + sitzen je zwei Taster: parallel",
+        "     an denselben Pin anschließen. Klemmt eine Taste oder löst sie von selbst aus,",
+        "     dünne Scheiben unter den Halter legen (siehe Tasten-Teststück).",
+        "  3. NFC-Modul in den Rahmen unter dem Teller drücken (rastet ein).",
+        "  4. Mikrofon-Platine mit der Logo-Seite nach oben und den Buchsen nach hinten",
+        "     zwischen die drei Haken drücken. Vorher auf jedes Mikrofon einen Moosgummi-Ring",
+        "     legen, damit die Röhrchen von oben dicht aufliegen.",
+        "  5. Lautsprecher mit einem Moosgummi-Ring auf die Sitze an den Seitenwänden legen,",
+        "     Laschen waagrecht, mit je 2 Schrauben M3 x 8 festschrauben. Kabel anlöten, durch",
+        "     das Loch der Kammer führen, Kammer mit etwas Füllwatte aufsetzen und mit 4",
+        "     Schrauben M2,5 festschrauben, Kabelloch mit Heißkleber abdichten.",
+        "  6. USB-C-Buchse hinten einschrauben (Mutter Ø 30, von Hand oder mit der Zange).",
+        "  7. Pi auf den Boden schrauben, den Verstärker in die kleine Wanne kleben.",
+        "  8. Verkabeln (https://github.com/benhartwich/myboxi/blob/main/docs/hardware.md):",
+        "     Mikrofon per USB an den Pi. Klinke vom Mikrofon an L, G, R des Verstärkers,",
+        "     5V +/- vom Pi (Pin 2 und 6), Lautsprecher an L OUT und R OUT. Den Minuspol der",
+        "     Lautsprecher nie mit GND verbinden.",
+        "  9. Boden einsetzen und mit 4 Schrauben M3 x 10 festschrauben.",
+        "",
+        "Maße vor dem Druck mit den eigenen Teilen vergleichen (Anleitung und Maße:",
+        "https://github.com/benhartwich/myboxi/blob/main/docs/gehaeuse.md).",
+        "",
+        "LIZENZ",
+        "  Druckdateien: CC BY-SA 4.0 (Namensnennung: Myboxi, myboxi.eu).",
+        "  Generator: GPL-3.0-or-later, https://github.com/benhartwich/myboxi",
+        f"  Die Druckeinstellungen in {U1_FOLDER}/ stammen aus den Profilen von Snapmaker Orca",
+        "  (AGPL-3.0).",
+        "",
+        f"Generator {GENERATOR_VERSION} · Konfiguration {cfg.digest()[:12]}",
+    ]
+    return lines
 
 
 def bundle_zip(model: CaseModel, url: str | None = None) -> bytes:

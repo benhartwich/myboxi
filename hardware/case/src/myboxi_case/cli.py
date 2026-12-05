@@ -113,6 +113,7 @@ def _figure(pairs: list[str], out: Path) -> int:
 def _check_all() -> int:
     failed = 0
     tried = 0
+    seen: set[str] = set()
     for form, board, power, grille, speaker, button in itertools.product(
         get_args(Form), ("zero2w", "pi4"), ("usbc", "powerbank"),
         ("dots", "stars", "hearts", "lines"), (40, 50, 57), (16, 24),
@@ -121,6 +122,9 @@ def _check_all() -> int:
             {"form": form, "board": board, "power": power, "grille": grille,
              "speaker": speaker, "button": button, "name": "Großmama Ölçü"}
         )  # fmt: skip
+        if cfg.canonical_json() in seen:  # fixed parts: many choices give the same case
+            continue
+        seen.add(cfg.canonical_json())
         try:
             model = build(cfg)
         except LayoutError:
