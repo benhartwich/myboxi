@@ -13,7 +13,7 @@ Projektname: **Myboxi** (technisch `myboxi`). „Box“ bezeichnet in dieser Spe
 
 1. **Offline-first.** Die Box ist die Wahrheit für den *Betrieb*, der Server die Wahrheit für die *Konfiguration*. Eine Box, die nie wieder Netz sieht, spielt alles weiter, was lokal gebunden und gecacht ist.
 2. **Box ohne Server lauffähig.** Der Server ist optional. Meilenstein M0 funktioniert komplett ohne ihn.
-3. **Nichts Sensibles verlässt die Box.** Kein Mikrofon-Audio, kein erkannter Sprachtext, keine Spotify-Soloist-Keys, keine Nutzungsprotokolle über das in §9 Definierte hinaus.
+3. **Nichts Sensibles verlässt die Box.** Kein Mikrofon-Audio, kein erkannter Sprachtext (einzige Ausnahme: Fragen an Claude, wenn die Eltern sie einschalten, §9.9), keine Spotify-Soloist-Keys, keine Nutzungsprotokolle über das in §9 Definierte hinaus.
 4. **Spotify ist ein optionaler Provider**, kein Fundament. Kernprodukt = eigene Inhalte (Uploads, Aufnahmen, Podcasts).
 5. **Self-hostable.** Die Server-URL ist konfigurierbar; eine Box kann ohne Neuinstallation auf eine andere Instanz umziehen.
 6. **Versioniert.** Protokollversion steht im Topic-Pfad und in jeder Nachricht. Server unterstützt Version N und N-1.
@@ -90,7 +90,7 @@ Neue Mandanten: Jeder angemeldete Nutzer kann einen Mandanten („Haushalt“) a
 | providers_enabled | text[] | `["local","podcast","stream"]` | `spotify` nur wenn auf der Box eingerichtet |
 | auto_update | bool | `true` | Software-Updates selbst installieren (§11); `false`: nur herunterladen |
 | spotify_allow_explicit | bool | `false` | Spotify-Titel mit der Kennzeichnung `explicit` spielen (§8.1) |
-| voice | json | null | Sprachsteuerung (v0.16, §9.8): `{ "enabled": true, "during_quiet_hours": false }`; `null` = aus |
+| voice | json | null | Sprachsteuerung (v0.16, §9.8): `{ "enabled": true, "during_quiet_hours": false, "questions": false, "questions_per_day": 30 }`; `null` = aus. `questions`: Fragen an Claude (§9.9), Standard aus; `questions_per_day` 1–200 |
 
 ### 3.5 `token` (Figur)
 | Feld | Typ | Notiz |
@@ -187,7 +187,7 @@ Tabellen spiegeln den für die Box relevanten Ausschnitt: `token`, `content`, `c
 | `sync_state` | applied_config_rev, applied_device_rev, server_url, `server_ca` (eigene CA eines selbst betriebenen Servers, §9.3), MQTT-Host, -Port und -Benutzer (§6) |
 | `staged_change` | Empfangene, noch nicht aktivierte Änderungen (wartet auf Assets) |
 | `outbox` | Ausstehende Events, bis vom Server bestätigt |
-| `secret` | `device_secret`, `mqtt_password`, `pairing_key` (§7.1), bis zur Kopplung `claim_token` (§9.7); `soloist_api_key` (**nie** synchronisiert, nie geloggt) |
+| `secret` | `device_secret`, `mqtt_password`, `pairing_key` (§7.1), bis zur Kopplung `claim_token` (§9.7); `soloist_api_key`, `claude_api_key` (§9.9) (**nie** synchronisiert, nie geloggt) |
 | `podcast_feed` | Je Podcast-Inhalt: Feed-URL, ETag, Last-Modified, letzte Abfrage, Fehlercode (§8.2) |
 | `podcast_episode` | Abspielbare Folgen eines Podcasts (§8.2): `episode_key`, Titel, Enclosure-URL, Datum, Rang (0 = neueste), `selected` (gehört zu den neuesten `keep_latest`), sha256, `gain_db` |
 
@@ -270,7 +270,7 @@ Die Box hat keine eigene Konfigurations-UI, dadurch gibt es kaum echte Konflikte
 | Figuren, Inhalte, Bindings, device_config | Server | Server gewinnt immer |
 | Aktuelle Lautstärke | Box | Wird nur gemeldet, nie überschrieben (außer per `cmd`) |
 | Resume-Position | Box | Last-Writer-Wins nach `updated_at`; bei mehreren Boxen gewinnt die jüngste Meldung |
-| Soloist-Key, Device-Secret | Box | Werden nie übertragen |
+| Soloist-Key, Claude-Key, Device-Secret | Box | Werden nie übertragen |
 
 ### 5.6 Zeit ohne RTC
 Pi Zero 2 W und Pi 4 haben keine Echtzeituhr. Nach einem Offline-Boot ist die Uhrzeit falsch.
@@ -393,7 +393,7 @@ Optionale Felder (fehlen sie, weiß der Server es nicht):
   | `audio` | `player_down` (Wiedergabeprozess läuft nicht), `no_output` (kein Audioausgang) |
   | `buttons` | `gpio_error` (Taster lassen sich nicht einrichten) |
   | `prompts` | `missing` (Ansagen fehlen) |
-  | `voice` | nur mit `voice.enabled` (§9.8): `no_mic` (kein Mikrofon, auch bei ausgeschaltetem Mikrofon-Schalter), `model_missing` (Sprachmodell fehlt) |
+  | `voice` | nur mit `voice.enabled` (§9.8): `no_mic` (kein Mikrofon, auch bei ausgeschaltetem Mikrofon-Schalter), `model_missing` (Sprachmodell fehlt), `no_key` (`voice.questions` an, aber kein Claude-API-Key auf der Box, §9.9) |
 - `button_test`: nur in der Einrichtungsphase (§9.6); die Namen der Tasten (§9.4), die seit Beginn der Phase gedrückt wurden.
 - `soloist`: nur wenn `spotify` in `providers_enabled` steht oder Soloist installiert ist (§8.1).
   - `state`: `no_key` (kein API-Key auf der Box), `installing`, `starting`, `ready` (WebSocket verbunden), `expired` (Build abgelaufen, noch kein neuer), `failed` (Download oder Start fehlgeschlagen).
@@ -413,7 +413,7 @@ Die Box schreibt Events zuerst in die `outbox` und löscht sie erst nach PUBACK.
 | `sync_error` | `stage`, `code` |
 | `resume_position` | `token_id`, `item_index`, `position_ms`, optional `item_key` (§3.10) |
 
-Mehr wird nicht gemeldet. Kein Protokoll über Hördauer oder Tageszeiten jenseits dieser Events. Sprachbefehle (§9.8) erzeugen kein eigenes Event; startet ein Befehl eine Figur, meldet die Box wie beim Auflegen `token_played`.
+Mehr wird nicht gemeldet. Kein Protokoll über Hördauer oder Tageszeiten jenseits dieser Events. Sprachbefehle (§9.8) und Fragen (§9.9) erzeugen kein eigenes Event; startet ein Befehl eine Figur, meldet die Box wie beim Auflegen `token_played`.
 Der Envelope-`type` ist der Event-Typ aus der Tabelle. `resume_position` aktualisiert serverseitig §3.10 nach Last-Writer-Wins über `ts`.
 
 `playback_error.code` ist ein Maschinencode; unbekannte Codes zeigt der Server neutral an. Bekannte Codes:
@@ -643,7 +643,7 @@ Nur im Setup-Modus erreichbar (Tastenkombination 5 s halten oder beim Erststart 
 Details:
 - Der Setup-Modus startet automatisch, wenn kein WLAN konfiguriert ist oder das konfigurierte WLAN 2 min lang nicht erreichbar ist und keine Ethernet-Verbindung besteht; außerdem mit `volume_up` + `volume_down` 5 s gehalten (§9.4).
 - Offenes WLAN `Myboxi-NNNN` (vier Ziffern aus der Seriennummer, damit die Box den Namen mit ihren Ziffern-Ansagen vorlesen kann), Seite unter `http://10.42.0.1/`; alle DNS-Anfragen zeigen dorthin (Captive Portal).
-- Felder: WLAN (Liste oder manuell), Server-URL (Vorgabe `https://app.myboxi.eu`) und optional der Soloist-API-Key (§8.1).
+- Felder: WLAN (Liste oder manuell), Server-URL (Vorgabe `https://app.myboxi.eu`) und optional der Soloist-API-Key (§8.1) und der Claude-API-Key (§9.9).
   - Die Server-URL muss mit `https://` beginnen (v0.12): Device-Secret und Tokens gehen nie unverschlüsselt über das Netz. Nur für die Entwicklung (`--sim` oder `allow_http_server`) nimmt die Box `http://` an.
   - Optional (v0.13) ein eigenes CA-Zertifikat für einen selbst betriebenen Server ohne öffentliches Zertifikat, z. B. nur im Heimnetz.
     - Format: 1 bis 3 Zertifikate im PEM-Format, höchstens 8 KiB.
@@ -738,8 +738,10 @@ Optional, nur mit Mikrofon und `voice.enabled`. Die Box versteht einen kleinen, 
 1. Die Box wartet auf das Aktivierungswort **„Hallo Boxi“**. Dafür hält sie höchstens die letzten 2 s Audio im Arbeitsspeicher.
 2. Erkannt: Die Wiedergabe wird auf höchstens 20 % der effektiven Lautstärke abgesenkt, ein Hinweiston zeigt „ich höre“.
 3. Die Box nimmt den Befehl auf, bis 1 s Stille folgt, höchstens 6 s.
-4. Sie erkennt den Befehl lokal und verwirft das Audio sofort.
-5. Bekannter Befehl: ausführen, quittieren (Ton oder kurze Ansage). Sonst Ansage „Das hab ich nicht verstanden“, danach die vorige Lautstärke. Ohne Befehl in 6 s: kurzer Ton, vorige Lautstärke.
+4. Sie wandelt die Aufnahme lokal in Text um und verwirft das Audio sofort.
+5. Bekannter Befehl: ausführen, quittieren (Ton oder kurze Ansage). Sonst mit `voice.questions` weiter als Frage (§9.9), ohne Ansage „Das hab ich nicht verstanden“, danach die vorige Lautstärke. Ohne Befehl in 6 s: kurzer Ton, vorige Lautstärke.
+
+Befehle haben immer Vorrang vor Fragen und brauchen nie das Netz (§1.1).
 
 **Befehle**
 
@@ -756,9 +758,57 @@ Optional, nur mit Mikrofon und `voice.enabled`. Die Box versteht einen kleinen, 
 - Mit Ruhezeit-`lock` ist die Box ohnehin stumm; mit `voice.during_quiet_hours` lehnt sie „Spiel …“ dann mit dem Fehlerton ab.
 
 **Datenschutz**
-- Audio liegt nur im Arbeitsspeicher. Es wird nie gespeichert, geloggt, gemeldet oder gesendet; auch nicht der erkannte Text.
+- Audio liegt nur im Arbeitsspeicher. Es wird nie gespeichert, geloggt, gemeldet oder gesendet. Der erkannte Text auch nicht, mit einer Ausnahme: Fragen gehen mit `voice.questions` an Claude (§9.9).
 - Logs enthalten höchstens, dass ein Befehl erkannt wurde und welcher (`pause`, `play_token` …), nie den Wortlaut oder den Namen der Figur.
 - Eltern schalten die Sprachsteuerung in der App ein; Standard ist aus.
+
+### 9.9 Fragen an Claude (v2, v0.16)
+Optional, zusätzlich zu §9.8. Das Kind stellt nach „Hallo Boxi“ eine Frage („Warum ist der Himmel blau?“), die Box beantwortet sie mit ihrer eigenen Stimme. Die Antwort kommt von Claude (Anthropic). Aktivierungswort und Spracherkennung bleiben lokal; nur der erkannte **Text** der Frage verlässt die Box, nie Audio.
+
+**Voraussetzungen**
+- `voice.enabled` und `voice.questions`, beides standardmäßig aus.
+- Ein eigener Claude-API-Key je Haushalt (Anthropic-Konto, Kosten trägt der Haushalt). Er wird nur auf der Setup-Seite der Box eingegeben (§9.3) und liegt nur in `secret` als `claude_api_key`. Er erreicht nie den Server und erscheint nie in Logs oder Sync-Payloads. Fehlt er: Health-Check `voice` `no_key` (§6.4); die Box behandelt Fragen wie unbekannte Befehle.
+- Netz. Die Box fragt direkt bei `https://api.anthropic.com` (Messages API), nie über den Myboxi-Server.
+
+**Ablauf**
+1. Der erkannte Text ist kein Befehl (§9.8, Schritt 5). Ist das Tageslimit erreicht oder die Box offline, folgt sofort eine Ansage (siehe unten), ohne Anfrage.
+2. Läuft Wiedergabe, pausiert sie (Position gesichert). Während die Box wartet, spielt ein leiser Denk-Ton, damit es nie still ist (§1.7).
+3. Anfrage an Claude: fester Systemprompt (siehe unten), bisheriges Gespräch (siehe Rückfragen), die Frage. Keine Werkzeuge: Claude kann an der Box nichts auslösen, nur antworten.
+4. Die Antwort liest die lokale Sprachausgabe vor, in der Stimme der Ansagen. Die Lautstärke regelt die Lautstärke-Policy (§9.2).
+5. Danach hört die Box 5 s ohne Aktivierungswort weiter zu (Rückfrage). Kommt nichts, setzt sie eine pausierte Wiedergabe fort.
+
+**Wenn es nicht klappt**, immer hörbar (§1.7):
+
+| Fall | Ansage |
+|---|---|
+| Offline, Zeitüberschreitung (8 s), Fehler der API | „Das kann ich gerade nicht nachschauen.“ |
+| Tageslimit `questions_per_day` erreicht | „Für heute hab ich genug erzählt. Frag morgen wieder!“ |
+| Claude lehnt ab oder die Antwort ist leer | „Das frag lieber Mama oder Papa.“ |
+
+**Rückfragen**
+- Die letzten 3 Fragen und Antworten bleiben nur im Arbeitsspeicher, damit „Und warum?“ verstanden wird.
+- Sie werden gelöscht nach 2 min ohne Frage, beim Auflegen oder Abnehmen einer Figur, beim Ausschalten und wenn `voice.questions` ausgeht.
+
+**Vorgaben an die Antworten**
+- Der Systemprompt ist fest im Agent, nicht über den Server änderbar. Er verlangt:
+  - Deutsch, für Kinder von 3 bis 7 Jahren: kurze, einfache Sätze, höchstens etwa 60 Wörter.
+  - Nur gesprochene Sprache: keine Listen, Links, Emojis oder Formeln.
+  - Freundlich und ehrlich; „weiß ich nicht“ statt erfinden.
+  - Keine Fragen nach Namen, Wohnort oder anderen persönlichen Angaben.
+  - Bei Gewalt, Angst machenden, medizinischen oder Erwachsenen-Themen behutsam abbrechen und auf die Eltern verweisen.
+  - Claude gibt sich nicht als Mensch oder als Freund aus.
+- Modell: die schnelle, günstige Klasse (Haiku), als Einstellung des Agents; Vorgabe `claude-haiku-5-5`.
+- Längere Antworten kürzt die Box am letzten Satzende vor der Grenze.
+
+**Grenzen**
+- Fragen gelten nur, wenn die Box nach §9.8 zuhört; also nicht in Ruhezeiten (außer mit `voice.during_quiet_hours`) und nie mit Ruhezeit-`lock`.
+- Höchstens `questions_per_day` Fragen je Tag (Vorgabe 30); der Tag beginnt um 0 Uhr in `timezone`. Ohne `time_trusted` zählt die Box ab dem Start.
+
+**Datenschutz**
+- An Anthropic gehen nur der erkannte Text der Frage und das laufende Gespräch aus dem Arbeitsspeicher. Kein Audio, kein Name, keine `device_id`, kein Haushalt.
+- Der Myboxi-Server sieht weder Fragen noch Antworten. Es gibt kein Event und keinen Verlauf in der App.
+- Logs enthalten höchstens, dass eine Frage gestellt wurde und wie sie endete (`answered`, `offline`, `timeout`, `refused`, `limit`), nie den Wortlaut.
+- Die App schaltet `voice.questions` erst ein, wenn ein Elternteil einen Hinweis bestätigt: Fragen gehen als Text an Anthropic, es gelten dessen Bedingungen, und das Kind kann darin auch Persönliches sagen.
 
 ## 10. Sicherheit & Datenschutz
 
@@ -771,7 +821,7 @@ Optional, nur mit Mikrofon und `voice.enabled`. Die Box versteht einen kleinen, 
 - Das Passwort des Broker-Admins kennt nur der MQTT-Dienst des Servers (eigene Env-Datei), nicht Web-UI und Worker.
 - Einrichtungsdatei (§9.7): Sie liegt bis zum ersten Start unverschlüsselt auf der SD-Karte und wird danach gelöscht. Wer die Karte in der Hand hat, hat ohnehin die Box. Der Einmal-Schlüssel ist nur gehasht gespeichert, kurz gültig und einmal verwendbar. Weder WLAN-Passwort noch SSH-Schlüssel noch Einmal-Schlüssel erscheinen in Logs.
 - Ein eigenes CA-Zertifikat (§9.3, v0.13) gilt nur für die Verbindungen zum gewählten Server. Wer es erstellt hat, könnte sonst beliebige HTTPS-Verbindungen der Box fälschen, etwa den Soloist-Download.
-- v1 ohne Mikrofon. Sprachsteuerung (v2, §9.8) ist optional, standardmäßig aus und vollständig lokal: kein Audio und kein erkannter Text verlassen die Box, nichts davon wird gespeichert.
+- v1 ohne Mikrofon. Sprachsteuerung (v2, §9.8) ist optional, standardmäßig aus und lokal: kein Audio verlässt die Box, nichts davon wird gespeichert. Erkannter Text verlässt die Box nur als Frage an Claude (§9.9), wenn die Eltern das eigens einschalten, direkt an Anthropic und nie über den Server. Der Claude-API-Key bleibt auf der Box.
 - Events: nur die Liste in §6.5, 30 Tage Aufbewahrung.
 - `button_test` enthält nur Tastennamen, keine Zeitpunkte, und nur während der Einrichtungsphase (§9.6).
 - Software-Updates (§11) installiert nur ein eigener Root-Dienst auf der Box, nie der Agent selbst. Die Box vertraut ausschließlich signierten Manifesten (Ed25519, Schlüssel im Image) und installiert nie eine ältere oder gleiche Version.
@@ -813,6 +863,7 @@ Die Box aktualisiert den Agent (samt Ansagen) selbst, sobald sie online ist.
 | M4 | Spotify-Provider inkl. Update-Job und Katalog-Wächter | nein |
 | M5 | Image-Build in CI (read-only Root, Setup-Modus) | – |
 | M6 | Sprachsteuerung (v2, §9.8): Aktivierungswort, Befehle, USB-Mikrofon-Array als Soundkarte | nein |
+| M7 | Fragen an Claude (v2, §9.9) | nein |
 
 Der Agent wird in M0 gegen einen **Mock-Server** entwickelt, der die Endpunkte aus §7 mit statischen Fixtures bedient. Damit können Agent und Server ab M1 parallel entstehen.
 
@@ -828,7 +879,9 @@ Der Agent wird in M0 gegen einen **Mock-Server** entwickelt, der die Endpunkte a
 - [ ] TTS offline für Ansagen: Piper mit deutscher Stimme, Speicherbedarf auf Zero 2 W prüfen.
 - [x] Tech-Stack festgelegt (siehe `CLAUDE.md`).
 - [x] Lizenz: Server AGPL-3.0-or-later, Agent GPL-3.0-or-later, `packages/protocol` Apache-2.0, Spezifikation und Doku CC BY 4.0 (siehe `REUSE.toml`).
-- [ ] Sprachsteuerung (§9.8): Spracherkennung und Aktivierungswort auswählen (lokal, freie Lizenz, deutsch); Speicherbedarf und Antwortzeit auf dem Pi 4 messen. Der Pi Zero 2 W gilt vorerst als zu klein.
+- [ ] Sprachsteuerung (§9.8): Spracherkennung und Aktivierungswort auswählen (lokal, freie Lizenz, deutsch, freier Text statt nur fester Befehle, wegen §9.9); Speicherbedarf und Antwortzeit auf dem Pi 4 messen. Der Pi Zero 2 W gilt vorerst als zu klein.
+- [ ] Fragen (§9.9): Systemprompt mit typischen Kinderfragen erproben; Zeit vom Ende der Frage bis zum ersten Wort messen (Ziel unter 4 s, dafür die Antwort satzweise vorlesen, während sie noch ankommt); Kosten je Monat bei 30 Fragen am Tag abschätzen.
+- [ ] Fragen (§9.9): Rechtliche Einordnung, bevor die Funktion anderen Haushalten angeboten wird (Daten von Kindern, Bedingungen von Anthropic).
 - [ ] Sprachsteuerung: Erkennung von Kinderstimmen (3–6 Jahre) und Fehlaktivierungen im Alltag prüfen, bevor die Schwellen festgelegt werden.
 - [ ] Rechtliche Einordnung Gehäuseverkauf (Produktsicherheit, Spielzeugrecht) — außerhalb dieser Spec. Anfragen für gedruckte Gehäuse sind umgesetzt, bleiben aber abgeschaltet, bis das geklärt ist (`docs/gehaeuse.md`).
 
@@ -837,12 +890,13 @@ Der Agent wird in M0 gegen einen **Mock-Server** entwickelt, der die Endpunkte a
 ## 14. Änderungen
 
 **v0.16 (2026-11-25)** — Sprachsteuerung (v2); Protokollversion bleibt `v1`, alle Änderungen additiv.
-- §1: Auch erkannter Sprachtext verlässt die Box nicht.
+- §1: Auch erkannter Sprachtext verlässt die Box nicht, außer als Frage an Claude (§9.9).
 - §3.4: `device_config.voice`.
 - §6.4: Health-Check `voice`.
 - §6.5: keine Events für Sprachbefehle.
 - §9.8: Aktivierungswort, Befehle, Hardware, Datenschutz.
-- §10, §12, §13: Datenschutz, Meilenstein M6, offene Punkte.
+- §9.9: Fragen an Claude: optional, nur Text, direkt von der Box an Anthropic, Key nur auf der Box; §3.4 `voice.questions`, `voice.questions_per_day`; §4 `claude_api_key`; §9.3 Feld auf der Setup-Seite; Health-Check `voice` `no_key`.
+- §10, §12, §13: Datenschutz, Meilensteine M6 und M7, offene Punkte.
 
 **v0.15 (2026-10-03)** — Zurück-Funktion; keine Änderung am Protokoll oder am Datenmodell.
 - §9.4: `next` gehalten geht an den Titelanfang oder zum vorherigen Titel.
