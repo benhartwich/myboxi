@@ -29,7 +29,7 @@ HEALTH_HINTS = {
     "not_responding": "PN532 not answering (SDA/SCL, 3.3 V, DIP switch set to I2C?)",
     "read_error": "read errors, the reader is being reopened",
     "player_down": "mpv is not running",
-    "no_output": "no output device (MAX98357A overlay?)",
+    "no_output": "no output device (MAX98357A overlay or USB sound card?)",
     "gpio_error": "GPIO pins cannot be set up",
     "missing": "prompt files missing",
 }
@@ -113,7 +113,7 @@ def check_audio() -> Check:
     if names is None:
         return Check("audio", "fail", "PipeWire not running for this user")
     if not names:
-        return Check("audio", "fail", "no output device (MAX98357A overlay?)")
+        return Check("audio", "fail", "no output device (MAX98357A overlay or USB sound card?)")
     return Check("audio", "ok", names[0][:60])
 
 
