@@ -75,7 +75,8 @@ install -m 0644 "$PROMPTS_DIR"/*.opus "$PROMPTS_DIR/NOTICE.txt" "$MNT$RELEASE/pr
 tar -C "$ROOT/image/files" "${TAR_ROOT[@]}" -cf - . | tar -C "$MNT" --no-overwrite-dir -xf -
 [ -f "$MNT/etc/myboxi-agent/myboxi-agent.env" ] || { echo "myboxi-agent.env missing"; exit 1; }
 cat "$ROOT/image/config.txt.append" >> "$MNT/boot/firmware/config.txt"
-# HDMI audio off too, so PipeWire's only sink is the MAX98357A.
+# HDMI audio off too, so PipeWire's sinks are the MAX98357A and, if plugged in, a USB
+# sound card, which WirePlumber prefers (etc/wireplumber/wireplumber.conf.d).
 sed -i 's/^dtoverlay=vc4-kms-v3d$/dtoverlay=vc4-kms-v3d,noaudio/' "$MNT/boot/firmware/config.txt"
 echo "$VERSION" > "$MNT/etc/myboxi-image-version"
 
