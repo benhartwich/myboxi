@@ -72,7 +72,6 @@ FRS5X_DEPTH = 33.5
 MIC_R = 50.0
 MIC_PCB = 1.2
 MIC_BELOW = 6.2
-MIC_GAP = 1.0  # between the board and the top plate (spacer pads)
 MIC_HOLES = ((-33.0, -33.0), (33.0, -33.0), (-33.0, 33.0), (33.0, 33.0))
 LINE_AMP = (45.0, 26.0, 22.0)  # analog stereo amplifier module (PAM8403 class), measure
 # Round USB-C socket inside (measured): nut Ø 30 plus room to turn it, 33 mm long overall.
@@ -147,7 +146,7 @@ def board(layout: Layout, board_key: Board) -> list[Component]:
 def pn532(layout: Layout) -> Component:
     fx, fy = layout.figure
     w, d = PN532
-    top = layout.height - TOP
+    top = layout.height - layout.top_t + layout.nfc_lift
     board = box(fx - w / 2, fy - d / 2, top - PCB, fx + w / 2, fy + d / 2, top)
     # Parts and header wiring below the board keep clear of its corners (snap lips there).
     below = box(
@@ -189,8 +188,8 @@ def mic_board(layout: Layout) -> list[Component]:
     if layout.mic is None:
         return []
     mx, my = layout.mic
-    top = layout.height - TOP
-    z1 = top - MIC_GAP
+    top = layout.height - layout.top_t
+    z1 = top - layout.mic_gap
     z0 = z1 - MIC_PCB
     board_ = cylinder_z(MIC_R, mx, my, z0, z1)
     below = cylinder_z(MIC_R - 3.0, mx, my, z0 - MIC_BELOW, z0 + 0.01)

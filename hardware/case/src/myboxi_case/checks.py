@@ -17,7 +17,6 @@ from myboxi_case import patterns
 from myboxi_case.build import CaseModel, Piece
 from myboxi_case.components import PCB, PN532
 from myboxi_case.geom import bbox, bounds, box, mesh_arrays, polygons, union
-from myboxi_case.layout import TOP
 
 MAX_PRINT = 180.0  # every part fits small printers too (A1 mini, Prusa MINI)
 MIN_GAP = 0.5  # between bought parts and printed parts they are not fastened to
@@ -200,10 +199,10 @@ def _check_nfc(model: CaseModel) -> list[Issue]:
     lay = model.layout
     fx, fy = lay.figure
     w, d = PN532
-    top = lay.height - TOP
-    antenna = top - PCB
-    if lay.height - antenna > 4.0:
-        return [Issue("nfc_depth", "body", f"antenna {lay.height - antenna:.1f} mm below the top")]
+    surface = lay.height - lay.figure_recess  # where the figure stands
+    antenna = lay.height - lay.top_t + lay.nfc_lift - PCB
+    if surface - antenna > 4.0:
+        return [Issue("nfc_depth", "body", f"antenna {surface - antenna:.1f} mm below the figure")]
     zone = box(
         fx - w / 2 - NFC_MARGIN, fy - d / 2 - NFC_MARGIN, antenna - NFC_DEPTH,
         fx + w / 2 + NFC_MARGIN, fy + d / 2 + NFC_MARGIN, antenna,

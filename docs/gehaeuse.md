@@ -101,6 +101,25 @@ Für Stereoklang und später Sprachsteuerung (SPEC §9.8, noch nicht freigegeben
 - **Mikrofon:** Die Platine liegt mit der Logo-Seite (dort sind die Schalleinlässe) 1 mm unter der Oberseite und rastet in drei Haken ein. Über jedem Mikrofon (±33 mm diagonal) hat die Oberseite eine Gruppe aus sieben kleinen Löchern; ein paar Millimeter Versatz schaden nicht.
 - **Verkabelung:** Pi per USB zur Mikrofon-Platine (Soundkarte), Klinke von der Platine zum Verstärker, Verstärker per USB mit Strom, Lautsprecher an die Schraubklemmen. Kein Löten nötig, wenn die Lautsprecher mit Flachsteckern oder Klemmen angeschlossen werden.
 
+## Kuschelwürfel
+
+Ein weicher Würfel in Kissenform mit 160 mm Kantenlänge, nur mit Pi 4 (`hardware/case/src/myboxi_case/kuschel.py`). Vorbild ist das Konzeptbild „Kuschelwürfel“. Der Korpus ist einfarbig. Die senkrechten Kanten haben 32 mm Radius, die Oberkante 34 mm und die Unterkante 26 mm. Die Figur steht mittig oben auf einem 3 mm erhabenen Teller in der Farbe der Tasten, mit einem Ring in der Akzentfarbe. Der Teller ist ein eigenes Teil: eine Schale, die von innen durch ein Loch in der Oberseite gesteckt wird. Das NFC-Modul liegt darin direkt unter der 1,6 mm dünnen Oberseite des Tellers. Ein Halter, der mit zwei Schrauben M2,5 von innen festgeschraubt wird, drückt Modul und Teller an. Neben dem Teller sitzen die kurzen Pillen − und +, vorn Play/Pause und Weiter. Alle Kappen sind weiche Polster, die 4 bis 4,5 mm aus der Wand stehen. Um den Teller liegen die vier Lochgruppen der Mikrofone. Ein Lochband läuft um die Mitte des Würfels, auch über die runden Ecken; darüber und darunter bleibt gleich viel glatte Wand. Vor den Lautsprechern geht es durch, hinten dient es als Lüftung, sonst sind es flache Vertiefungen. Der Name ist unten vorn eingeprägt, in der Korpusfarbe. Die Teile sind fest vorgegeben; andere Angaben zu Pi, Lautsprecher und Tastern im Konfigurator gelten hier nicht.
+
+| Teil | Hinweis |
+|---|---|
+| Raspberry Pi 4 | auf dem Boden, längs in der Mitte |
+| 2 × Visaton FRS 5 X (8 Ω) | in den Seitenwänden, mit je 2 × M3 durch die Laschen (Lochabstand 60 mm) auf Sitze geschraubt, 1 mm Moosgummi darunter |
+| Mikrofon-Platine reSpeaker XVF3800 (USB) | 36 mm unter der Oberseite, unter dem NFC-Modul; vier Röhrchen führen von den Lochgruppen hinunter auf die Mikrofone |
+| Verstärker PAM8403, Platine HW-104 (etwa 21 × 18 mm) | in einer kleinen Wanne links auf dem Boden, angelötet |
+| 4 Drucktaster 16 mm (R13-507) | einer unter jeder Kappe; Maße wie beim Tasten-Teststück |
+| USB-C-Einbaubuchse rund, Gewinde M20 | hinten rechts, unter dem Lochband |
+
+- **Tasten:** wie im Tasten-Teststück. Jede Kappe hat innen einen Kragen und lässt sich nicht herausziehen. Die Taster stecken in gedruckten Haltern, die an Pfosten unter der Oberseite bzw. an einer Rippe hinter der Front festgeschraubt werden. Die kurzen Pillen haben nur einen Taster in der Mitte; drückt man ganz am Ende, kippt die Pille etwas, bevor sie auslöst. Vorerst gilt der Spalt 0,3 mm; das Ergebnis des Teststücks wird übernommen.
+- **Klang:** Über jeden Lautsprecher kommt eine geschlossene Kammer (Zylinder und Kegel, etwa 0,2 l) mit etwas Füllwatte. Sie wird mit 4 Schrauben M2,5 an Domen der Seitenwand festgeschraubt und mit der offenen Seite nach oben gedruckt.
+- **NFC:** Das Modul liegt im Teller, die Antenne 3,2 mm unter der Standfläche der Figur. Die Mikrofon-Platine liegt so tief, dass sie das NFC-Feld nicht stört. Ob das NFC-Modul durch den Teller sicher liest, muss mit echten Teilen geprüft werden.
+- **Druck:** ohne Stützen. Korpus und Teller liegen mit der Oberseite auf dem Bett, die Kappen stehen auf ihrem Kragen. Fuzzy Skin (Stoff-Optik) nur für den Korpus, Modus „Kontur“. Kappen und Teller bleiben glatt. Der Korpus passt auf Drucker ab 180 mm Bauraum.
+- **Verkabelung des Verstärkers:** Eingang L, G, R an ein Klinkenkabel von der Mikrofon-Platine, 5 V vom Pi (Pin 2 und 6), Ausgänge L OUT und R OUT an die Lautsprecher. Den Minuspol der Lautsprecher nie mit GND verbinden.
+
 ## Maße vor dem Druck prüfen
 
 Diese Teile gibt es in vielen Varianten. Der Generator geht von den folgenden Maßen aus (`hardware/case/src/myboxi_case/components.py`):

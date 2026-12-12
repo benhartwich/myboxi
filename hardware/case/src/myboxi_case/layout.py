@@ -34,6 +34,7 @@ STANDOFF_R = 3.0
 SPEAKER_RIM = 3.0  # thickness of the speaker frame that the clamp ring presses
 SPEAKER_DEPTH = 22.0
 SOCKET_HOLE_DX = 12.0  # screw holes of the USB-C panel socket, from its centre (measure!)
+MIC_POSTS = (30.0, 150.0, 270.0)  # degrees; clear of the microphones (45° + n·90°) and ports
 SOCKET_ROUND = 20.0  # hole for the round USB-C panel socket, M20 thread (measured); drill out if
 # the socket needs more (a smaller hole cannot be fixed)
 
@@ -91,6 +92,14 @@ class Layout:
     mic: tuple[float, float] | None = None
     socket_round: bool = False
     line_amp: tuple[float, float] | None = None  # corner (x, y) of the amplifier's space
+    # Kuschelwürfel: its own top thickness, the figure on a raised plate (negative recess) with
+    # the NFC board lifted into it, and the microphone board lower under the top (sound tubes
+    # lead down to it).
+    top_t: float = TOP
+    figure_recess: float = 0.0
+    nfc_lift: float = 0.0  # the NFC board's top above the top plate's inner face
+    mic_gap: float = 1.0  # between the microphone board and the top plate
+    mic_posts: tuple[float, ...] = MIC_POSTS
 
     @property
     def stereo(self) -> bool:
@@ -254,7 +263,49 @@ def _stereo(cfg: CaseConfig) -> Layout:
     )
 
 
+KUSCHEL = 160.0  # Kuschelwürfel: edge length
+KUSCHEL_R = 32.0  # radius of its vertical edges (kuschel.py has the top and bottom edges)
+
+
+def _kuschel(cfg: CaseConfig) -> Layout:
+    """Kuschelwürfel (docs/gehaeuse.md): one colour, a soft pillow shape, the figure on a raised
+    plate in the middle of the top, two short pill keys beside it, play/pause and next on the
+    front, the speakers in the side walls behind a band of holes round the middle.
+
+    Its parts are fixed (config.KUSCHEL_PARTS). The keys, speakers, chambers and the band are
+    built in kuschel.py; this layout carries the shared positions.
+    """
+    s = KUSCHEL
+    return Layout(
+        form="kuschel",
+        width=s,
+        depth=s,
+        height=s,
+        r_front=KUSCHEL_R,
+        r_back=KUSCHEL_R,
+        frame_top=0.0,
+        figure=(s / 2, s / 2),
+        buttons=(),
+        speaker=(s / 2, 75.0),  # y and z of both speakers, on the side walls
+        name_box=(42.0, 30.0, s - 42.0, 50.0),
+        board=BoardPlace(52.0, 30.0, 90),
+        amp=(0.0, 0.0),  # no I2S amplifier
+        socket=(110.0, 50.0),
+        powerbank=None,
+        anchors=((44.0, 100.0), (120.0, 60.0)),
+        mic=(s / 2, s / 2 + 10.0),  # behind the plate: clear of the front buttons
+        socket_round=True,
+        top_t=2.4,
+        figure_recess=-3.0,  # the plate stands 3 mm out of the top
+        nfc_lift=3.8,  # the board lies right under the plate's 1.6 mm skin
+        mic_gap=36.0,
+        mic_posts=(30.0, 150.0, 250.0),
+    )
+
+
 def layout_for(cfg: CaseConfig) -> Layout:
+    if cfg.form == "kuschel":
+        return _kuschel(cfg)
     if cfg.form == "stereo":
         return _stereo(cfg)
     if cfg.form == "radio":

@@ -56,6 +56,11 @@ FORMS = (
         "Stereo-Radio",
         "Zwei Lautsprecher und Mikrofon-Platine, für Pi 4; Taster 24 mm, 17,5 cm breit.",
     ),
+    (
+        "kuschel",
+        "Kuschelwürfel",
+        "Weiche Kanten, Figur mittig, große Tasten, Stereo seitlich; für Pi 4, 16 cm.",
+    ),
 )
 GRILLES = (("dots", "Punkte"), ("stars", "Sterne"), ("hearts", "Herzen"), ("lines", "Streifen"))
 ANIMALS = "form=bear|cat|bunny|unicorn|frog"
