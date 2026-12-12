@@ -827,7 +827,9 @@ def build_model(cfg: CaseConfig) -> CaseModel:
                 piece(f"holder_{k.side}", label, holder_piece(lay, k), body_c, TOOL_BODY,
                       (0, 0, 0), (0, 0, 0.8))
             )  # fmt: skip
-    front_key = next(k for k in keys(lay) if k.frame == "front")
+    # One holder carries both front buttons; its screws sit on the rib between them.
+    fronts = [k for k in keys(lay) if k.frame == "front"]
+    front_key = replace(fronts[0], heads=tuple(h for k in fronts for h in k.heads))
     pieces.append(
         piece("holder_front", "Tastenhalter vorn", holder_piece(lay, front_key), body_c,
               TOOL_BODY, (90, 0, 0), (0, 0.8, 0))

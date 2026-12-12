@@ -66,6 +66,19 @@ def test_each_key_sits_on_one_button(model: CaseModel) -> None:
         assert len(c.solid.decompose()) == 1
 
 
+def test_each_button_is_held_by_its_holder(model: CaseModel) -> None:
+    # The holder plate grips the button between ring and nut, around its thread: the
+    # button's hull reaches into the plate, the button itself does not.
+    for c in model.components:
+        if not c.key.startswith("button_"):
+            continue
+        holders = [m for m in c.mounts if m.startswith("holder_")]
+        assert len(holders) == 1, c.key
+        plate = model.piece(holders[0]).solid
+        assert (c.solid.hull() ^ plate).volume() > 50.0, c.key
+        assert (c.solid ^ plate).volume() < 0.01, c.key
+
+
 def test_printed_parts_do_not_overlap(model: CaseModel) -> None:
     solids = {p.key: p.solid + p.inlay for p in model.pieces}
     keys = sorted(solids)
