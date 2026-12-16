@@ -75,7 +75,8 @@ MIC_BELOW = 6.2
 MIC_GAP = 1.0  # between the board and the top plate (spacer pads)
 MIC_HOLES = ((-33.0, -33.0), (33.0, -33.0), (-33.0, 33.0), (33.0, 33.0))
 LINE_AMP = (45.0, 26.0, 22.0)  # analog stereo amplifier module (PAM8403 class), measure
-ROUND_SOCKET = (15.5, 28.0)  # round USB-C panel socket inside: radius with nut, depth
+# Round USB-C socket inside (measured): nut Ø 30 plus room to turn it, 33 mm long overall.
+ROUND_SOCKET = (17.0, 31.0)  # radius, depth
 
 
 @dataclass(frozen=True)

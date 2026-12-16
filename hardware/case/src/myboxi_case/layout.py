@@ -34,7 +34,7 @@ STANDOFF_R = 3.0
 SPEAKER_RIM = 3.0  # thickness of the speaker frame that the clamp ring presses
 SPEAKER_DEPTH = 22.0
 SOCKET_HOLE_DX = 12.0  # screw holes of the USB-C panel socket, from its centre (measure!)
-SOCKET_ROUND = 22.0  # hole for a round USB-C panel socket with an M22 thread; drill out if
+SOCKET_ROUND = 20.0  # hole for the round USB-C panel socket, M20 thread (measured); drill out if
 # the socket needs more (a smaller hole cannot be fixed)
 
 Action = Literal["play_pause", "volume_up", "volume_down", "next"]

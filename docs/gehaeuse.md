@@ -94,7 +94,7 @@ Für Stereoklang und später Sprachsteuerung (SPEC §9.8, noch nicht freigegeben
 | Mikrofon-Platine reSpeaker XVF3800 (USB) | Ø 100 mm, unter der Oberseite rechts, Mikrofone unter vier Lochgruppen; zugleich die Soundkarte |
 | Analoger Stereo-Verstärker (PAM8403-Modul mit Klinke, Schraubklemmen, USB-Strom) | Platz bis 45 × 26 × 22 mm vorn rechts auf dem Boden |
 | 4 Arcade-Taster 24 mm | in einer Reihe hinten auf der Oberseite |
-| USB-C-Einbaubuchse rund, Gewinde M22 | Loch 22 mm; bei Bedarf mit dem Stufenbohrer aufbohren |
+| USB-C-Einbaubuchse rund, Gewinde M20 (gemessen: Ring Ø 28 × 2 mm, Gewinde 12 mm lang, Mutter Ø 30 × 8 mm, 33 mm lang) | Loch 20 mm; bei Bedarf mit dem Stufenbohrer aufbohren |
 | Abgewinkeltes USB-C-Kabel und abgewinkeltes Klinkenkabel | Die Buchsen der Mikrofon-Platine zeigen nach hinten zu den Tastern; gerade Stecker passen nicht |
 
 - **Klang:** Hinter jedem Lautsprecher sitzt eine geschlossene Kammer (Zylinder und Kegel, etwa 0,2 l), locker mit Füllwatte gefüllt. Sie drückt die Laschen des Lautsprechers an die Front und wird mit 4 Schrauben M2,5 × 8 an Domen auf der Front festgeschraubt. Das Kabel läuft durch ein Loch unten in der Kammer, das mit Heißkleber oder Knete abgedichtet wird.
@@ -107,10 +107,23 @@ Diese Teile gibt es in vielen Varianten. Der Generator geht von den folgenden Ma
 
 | Teil | Annahme |
 |---|---|
-| Taster 16 mm | Loch 16,2 mm, Mutter und Schlüssel brauchen Ø 24 mm, Körper 30 mm tief |
+| Taster 16 mm | Loch 16,2 mm, Mutter und Schlüssel brauchen Ø 24 mm, Körper 30 mm tief (gemessen an R13-507: Gewinde Ø 15,5, Ring Ø 19, Knopf Ø 13 × 6 mm, Hub 1,5 mm) |
 | USB-C-Buchse | Stecker bis 12,4 × 6,6 mm, Schrauben ± 12 mm von der Mitte |
 | Lautsprecher | Rand 3 mm dick, Korb bis 22 mm tief |
 | Powerbank | 93 × 61 × 23 mm |
+
+### Tasten-Teststück
+
+Für das geplante Würfel-Gehäuse mit gedruckten Tastenkappen gibt es ein kleines Teststück (`hardware/case/src/myboxi_case/keytest.py`):
+
+```bash
+uv run myboxi-case keytest --out tasten-test.zip    # STL-Dateien und Anleitung
+uv run myboxi-case keytest --out tasten-test.png    # Vorschau
+```
+
+Es besteht aus einem Stück Oberseite mit einer Pillentaste und drei runden Tasten. Die Kappen gibt es mit 0,2, 0,3 und 0,4 mm Spalt je Seite, erkennbar an 2, 3 oder 4 Punkten auf der Unterseite. Unter jeder Kappe liegt innen ein Kragen, der größer ist als die Öffnung. So kann ein Kind die Kappe nicht herausziehen. Die Kappe drückt auf den Knopf eines 16-mm-Tasters (Bauart R13-507). Unter der Pille sitzen zwei Taster, die parallel an denselben GPIO angeschlossen werden. Deshalb löst sie überall aus, wo man drückt, auch am Ende.
+
+Die Taster stecken in einer Halteplatte, die mit M3-Schrauben an vier Pfosten befestigt wird. Gemessen an den gekauften Tastern: Gewinde Ø 15,5 mm, Ring Ø 19 mm, Knopf Ø 13 mm und 6 mm über dem Ring, Hub 1,5 mm. Die Höhe des Rings ist noch nicht gemessen; angenommen sind 1,5 mm. Die Kappe liegt mit 0,3 mm Vorspannung auf dem Knopf. Distanzscheiben (0,5 / 1 / 2 mm) unter den Pfosten gleichen einen höheren Ring und Drucktoleranzen aus. Spalt und Scheibenhöhe aus dem Test werden dann in das Würfel-Gehäuse übernommen.
 
 **Spiel für Passungen** (Vorgabe 0,2 mm) passt für die meisten Drucker. Sitzt die Front zu stramm in den Schienen, 0,25 oder 0,3 wählen.
 

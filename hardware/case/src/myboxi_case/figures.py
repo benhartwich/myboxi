@@ -675,7 +675,7 @@ def threemf(model: FigureModel, *, u1: bool = False) -> bytes:
         '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
         'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
     )
-    return export._zip(  # pyright: ignore[reportPrivateUsage]
+    return export.zip_bytes(
         [
             ("[Content_Types].xml", content_types),
             ("_rels/.rels", rels),
@@ -827,7 +827,7 @@ def bundle_zip(model: FigureModel, url: str | None = None) -> bytes:
     entries.append(("konfiguration.json", json.dumps(config, indent=2, ensure_ascii=False) + "\n"))
     files = [name for name, _ in entries]
     entries.insert(0, ("LIESMICH.txt", _readme(model, files, url)))
-    return export._zip(entries)  # pyright: ignore[reportPrivateUsage]
+    return export.zip_bytes(entries)
 
 
 def _assembled(model: FigureModel) -> list[tuple[dict[str, object], Manifold]]:
