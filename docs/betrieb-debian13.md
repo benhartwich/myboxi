@@ -212,11 +212,14 @@ journalctl -u myboxi-server-api -u myboxi-server-worker -u myboxi-server-mqtt -f
 ```text
 cd /opt/myboxi-server
 git pull
+systemctl stop myboxi-server-api.socket myboxi-server-api.service myboxi-server-worker.service
 UV_PYTHON_DOWNLOADS=never uv sync --frozen --no-dev --package myboxi-server
 myboxi-server migrate
-systemctl restart myboxi-server-api.service myboxi-server-worker.service
+systemctl start myboxi-server-api.socket myboxi-server-api.service myboxi-server-worker.service
 systemctl try-restart myboxi-server-mqtt.service
 ```
+
+Die Dienste stehen dabei kurz still, weil eine Migration Datenbankfunktionen entfernen kann, die der alte Code noch aufruft. Die Boxen spielen in der Zeit normal weiter.
 
 **Backup:** Datenbank und Asset-Verzeichnis gehören zusammen. Die Assets sind content-adressiert und ändern sich nie, ein inkrementelles `rsync` genügt. Ein Timer sichert jede Nacht um 02:40, vor dem Aufräumen des Workers:
 
