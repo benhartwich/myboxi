@@ -53,7 +53,10 @@ SPDX-FileCopyrightText = "2010-2026 Three.js Authors"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = "server/migrations/sql/procrastinate_3.10.0_schema.sql"
+path = [
+  "server/migrations/sql/procrastinate_3.10.0_schema.sql",
+  "server/migrations/sql/procrastinate_3.12.0_migrations/*.sql",
+]
 SPDX-FileCopyrightText = [
   "2019-2021 PeopleDoc",
   "2021-2023 Joachim Jablon, Eric Lemoine",
